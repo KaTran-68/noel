@@ -5,7 +5,7 @@ window.THIEP = {
     "",
     "Chúc bạn một mùa Giáng sinh an lành, vui vẻ và thật ấm áp bên gia đình cùng những người thân yêu. ✨",
   ],
-  nguoiGui: "From Ka (aka Noen Noem) with luv", // trái tim xanh tự thêm ở cuối
+  nguoiGui: "From Ka with luv", // trái tim xanh tự thêm ở cuối
 
   // Nơi nhận lời chúc ẩn danh (Google Form). Để form trống thì nút gửi tự ẩn.
   hopThu: { form: "https://docs.google.com/forms/d/e/1FAIpQLSdfyBYa7dTnx623x7_c-GpiAY_1aIyY_otFY-I4kUzR_ImRDg/formResponse", o: "entry.1578367149" },

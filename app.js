@@ -22,7 +22,7 @@
     const k = i / (LEVELS - 1), mix = (a, b) => Math.round(a + (b - a) * k);
     COLORS.push(`rgb(${mix(8, 112)},${mix(44, 214)},${mix(44, 172)})`);
   }
-  const [WHITE, GOLD, RED, BLUE, YELLOW, BROWN] = ['#f2fffd', '#ffd45c', '#ff3b4b', '#9adcff', '#ffd23f', '#c67a35'].map(c => COLORS.push(c) - 1);
+  const [WHITE, GOLD, RED, BLUE, YELLOW, BROWN] = ['#f2fffd', '#ffe352', '#ff2f45', '#5cc8ff', '#ffd21f', '#c67a35'].map(c => COLORS.push(c) - 1);
   function buildGlyphs() {
     const k = S * dpr, cw = Math.ceil(10 * k), ch = Math.ceil(12 * k);
     glyphs = { c: document.createElement('canvas'), cw, ch, w: cw / k, h: ch / k };
@@ -41,7 +41,7 @@
     g.fillStyle = r; g.fillRect(0, 0, 64, 64);
     return c;
   }
-  const GLOW = { warm: makeGlow('255,214,120'), ice: makeGlow('190,240,255'), red: makeGlow('255,60,80'), gold: makeGlow('255,180,50') };
+  const GLOW = { warm: makeGlow('255,214,120'), ice: makeGlow('190,240,255'), red: makeGlow('255,60,80'), gold: makeGlow('255,180,50'), lamp: makeGlow('255,176,36'), blue: makeGlow('70,180,255') };
   function glow(img, x, y, r, a) {
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = clamp(a);
     ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
@@ -161,12 +161,13 @@
       const near = clamp(q.z + .35), fresh = p < 1 ? clamp(1 - (BULBS * p - i) / 14) : 0;
       if (i % 7 === 0) {
         const tw = .45 + .55 * Math.sin(clock * 2.6 + i * 1.7) ** 2;
-        glow(GLOW.warm, q.x, q.y, 11 + 8 * tw + fresh * 12, (.35 + .6 * tw) * near + fresh);
-        ctx.fillStyle = '#fff8d8'; ctx.globalAlpha = near;
-        ctx.beginPath(); ctx.arc(q.x, q.y, 2.3 + tw * .8, 0, TAU); ctx.fill();
+        glow(GLOW.lamp, q.x, q.y, 17 + 10 * tw + fresh * 12, (.65 + .35 * tw) * near + fresh);
+        ctx.globalAlpha = near;
+        ctx.fillStyle = '#ffc21a'; ctx.beginPath(); ctx.arc(q.x, q.y, 3.7 + tw, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(q.x, q.y, 2 + tw * .8, 0, TAU); ctx.fill();
       } else {
-        ctx.fillStyle = '#ffd66b'; ctx.globalAlpha = near * .9;
-        ctx.fillRect(q.x - 1.2, q.y - 1.2, 2.4, 2.4);
+        ctx.fillStyle = '#ffcf33'; ctx.globalAlpha = near;
+        ctx.fillRect(q.x - 1.5, q.y - 1.5, 3, 3);
       }
       ctx.globalAlpha = 1;
     }
@@ -183,10 +184,13 @@
       const q = at(b.h, b.th + rot, .95);
       if (q.z < .05) return;
       const flash = p < 1 ? clamp(1 - age / 7) : 0;
-      const img = b.c === RED ? GLOW.red : b.c === BLUE ? GLOW.ice : GLOW.gold;
-      glow(img, q.x, q.y, 17 + flash * 14, .34 * q.z + flash * .7);
-      ctx.globalAlpha = clamp(.45 + q.z);
+      const img = b.c === RED ? GLOW.red : b.c === BLUE ? GLOW.blue : GLOW.gold;
+      glow(img, q.x, q.y, 21 + flash * 14, .3 + .4 * q.z + flash * .7);
+      ctx.globalAlpha = clamp(.55 + q.z);
       const sq = .55 + .45 * q.z;
+      // nền đặc phía sau ký tự để quả châu không bị nền tối làm xỉn
+      ctx.fillStyle = b.c === RED ? '#c3112a' : b.c === BLUE ? '#1f7fc4' : '#d99400';
+      ctx.beginPath(); ctx.ellipse(q.x, q.y, 7.6 * sq, 8.4, 0, 0, TAU); ctx.fill();
       for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
         if (y && !x) continue;
         glyph(7, flash > .4 ? WHITE : b.c, q.x + x * (y ? 2.8 : 5.4) * sq, q.y + y * 6);
@@ -195,10 +199,11 @@
     });
   }
 
-  const STAR = [];
+  const STAR = [], STAR_SHAPE = new Path2D();
   (() => {
     const pt = i => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 15.5 : 37; return [Math.cos(a) * r, Math.sin(a) * r]; };
     const poly = Array.from({ length: 10 }, (_, i) => pt(i));
+    poly.forEach(([x, y]) => STAR_SHAPE.lineTo(x, y)); STAR_SHAPE.closePath();
     for (let y = -36; y <= 34; y += 5.6) for (let x = -35; x <= 35; x += 5) {
       let inside = false;
       for (let i = 0, j = 9; i < 10; j = i++) {
@@ -212,7 +217,13 @@
     const p = clamp((t - T.star) / .7);
     if (p <= 0) return;
     const y0 = 137, pulse = .5 + .5 * Math.sin(clock * 2.2), flare = Math.sin(p * Math.PI);
-    glow(GLOW.gold, CX, y0, 66 + pulse * 10 + flare * 70, .5 + pulse * .15 + flare * .4);
+    glow(GLOW.gold, CX, y0, 92 + pulse * 14 + flare * 70, .75 + pulse * .2 + flare * .4);
+    // thân sao tô đặc, ký tự nằm bên trên
+    ctx.save(); ctx.translate(CX, y0); ctx.globalAlpha = p;
+    ctx.fillStyle = '#ffae12'; ctx.fill(STAR_SHAPE);
+    ctx.strokeStyle = '#ffd94a'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke(STAR_SHAPE);
+    ctx.restore();
+    glow(GLOW.warm, CX, y0, 26 + pulse * 5, .75);
     ctx.globalAlpha = p;
     for (const [x, y] of STAR) glyph(6, x * x + y * y < 190 || flare > .6 ? WHITE : GOLD, CX + x, y0 + y);
     ctx.globalAlpha = 1;
@@ -399,7 +410,7 @@
     }
     ctx.globalAlpha = 1;
   }
-  const SNOW = Array.from({ length: 70 }, (_, i) => ({ x: hash(i, 31), y: hash(i, 32), v: 16 + hash(i, 33) * 30, s: 1.2 + hash(i, 34) * 1.8, p: hash(i, 35) * TAU }));
+  const SNOW = Array.from({ length: 115 }, (_, i) => ({ x: hash(i, 31), y: hash(i, 32), v: 16 + hash(i, 33) * 30, s: 1.3 + hash(i, 34) * 2, p: hash(i, 35) * TAU }));
   function drawSnow() {
     ctx.fillStyle = '#e4f6ff';
     for (const f of SNOW) {
