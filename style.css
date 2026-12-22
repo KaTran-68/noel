@@ -113,7 +113,10 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 #open span{position:absolute;left:0;right:0;top:calc(50% + 100px);text-align:center;text-shadow:0 0 14px #ffb84a99}
 #open:focus-visible{outline:none}
 #open:focus-visible span{text-decoration:underline;text-underline-offset:6px}
-.started #open{display:none}
+.started #open,.started #copy{display:none}
+#copy{position:fixed;z-index:1;left:50%;top:min(var(--h)*.5 + 150px,var(--h) - 54px);transform:translateX(-50%);min-height:44px;padding:0 18px;
+  border:1px solid #1f5566;border-radius:22px;background:#0a2630e6;color:#dbe9ea;font:inherit;font-size:14px;white-space:nowrap;cursor:pointer}
+#copy:hover{background:#184c5e}
 :focus-visible{outline:2px solid #9fdcf5;outline-offset:-3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* .wide do app.js đặt: dùng @media thì bàn phím làm màn hình dọc bị hiểu nhầm thành ngang */

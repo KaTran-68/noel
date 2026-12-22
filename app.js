@@ -519,7 +519,7 @@
   }
   // Lần đầu vào web phải xong đố vui thì hộp quà mới mở được
   let locked = !!(window.THIEP.doVui || []).length, openQuiz;
-  const label = () => { $('open').firstElementChild.textContent = locked ? '🎮 Chơi Quiz có quà' : 'Chạm để mở quà 🎁'; };
+  const label = () => { $('open').firstElementChild.textContent = locked ? '🎮 Chơi Quiz có quà' : 'Chạm để mở quà 🎁'; $('copy').hidden = !locked; };
   label();
   $('open').addEventListener('click', () => {
     if (locked) { if (!player.playing) player.start(); openQuiz(); return; }
@@ -534,6 +534,22 @@
   });
   $('mute').addEventListener('click', () => {
     player.mute(!player.muted);
+  });
+
+  // ---------- Copy link để mở trên máy tính ----------
+  let copied = 0;
+  $('copy').addEventListener('click', async () => {
+    const b = $('copy'), link = location.origin + location.pathname;
+    let ok = true;
+    try { await navigator.clipboard.writeText(link); } catch {
+      // trình duyệt trong app chat hay chặn cách trên, thử cách cũ
+      const box = document.createElement('textarea');
+      box.value = link; box.readOnly = true; box.style.cssText = 'position:fixed;top:0;opacity:0';
+      document.body.append(box); box.select(); box.setSelectionRange(0, link.length);
+      ok = document.execCommand('copy'); box.remove(); b.focus({ preventScroll: true });
+    }
+    b.textContent = ok ? '✅ Đã copy link' : link.replace(/^https?:\/\/|\/$/g, '');
+    clearTimeout(copied); copied = setTimeout(() => { b.textContent = '💻 Xem ở lap'; }, ok ? 2500 : 15000);
   });
 
   // ---------- Bảng chọn bài hát ----------
