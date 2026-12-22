@@ -531,12 +531,19 @@
       b.setAttribute('aria-current', i === player.current);
       by.textContent = s.loi ? 'Không tải được, bạn thử lại nhé' : s.caSi;
     });
-    $('now').textContent = player.songs[player.current].ten;
+    $('pick').title = `Đang chọn: ${player.songs[player.current].ten}`;
     const m = $('mute');
     m.setAttribute('aria-pressed', player.muted); m.setAttribute('aria-label', player.muted ? 'Bật nhạc' : 'Tắt nhạc');
   };
   player.onchange();
-  $('pick').addEventListener('click', () => dialog.showModal());
+  $('pick').addEventListener('click', () => {
+    const v = document.querySelector('#quiz-gif video');
+    if (v) v.pause(); // đang xem video mà đổi bài thì dừng video để không chồng tiếng
+    dialog.showModal();
+  });
+  // Khung đang mở che hết phần còn lại của trang, nên nút đổi bài được dời vào chính khung đó để luôn bấm được
+  const dock = () => (['hint', 'quiz', 'mail'].map($).find(d => d.open) || document.body).append($('pick'));
+  for (const id of ['hint', 'quiz', 'mail']) $(id).addEventListener('close', dock);
   for (const d of document.querySelectorAll('dialog')) {
     d.querySelector('.close').addEventListener('click', () => d.close());
     d.addEventListener('click', e => { if (e.target === d) d.close(); });
@@ -658,20 +665,20 @@
       slots.classList.remove('shake'); void slots.offsetWidth; slots.classList.add('shake');
       input.focus(); input.select();
     });
-    $('hint-open').addEventListener('click', () => { $('hint-text').textContent = quiz[at].goiY; $('hint').showModal(); });
+    $('hint-open').addEventListener('click', () => { $('hint-text').textContent = quiz[at].goiY; $('hint').showModal(); dock(); });
     $('hint').addEventListener('close', () => input.focus());
     next.addEventListener('click', () => at + 1 < quiz.length ? show(at + 1) : modal.close());
     // Lỡ đóng giữa chừng thì mở lại ở câu đang dở
     openQuiz = () => {
       for (const q of quiz) if (q.anh) new Image().src = q.anh;
-      modal.showModal(); show(solved ? at + 1 : at); };
+      modal.showModal(); dock(); show(solved ? at + 1 : at); };
     modal.addEventListener('close', () => { clear(); clearInterval(clap); });
   })();
 
   // ---------- Gửi lời chúc ẩn danh vào Google Form ----------
   const box = window.THIEP.hopThu, wish = $('wish'), send = $('send'), status = $('mail-status');
   $('write').hidden = !(box && box.form && box.o);
-  $('write').addEventListener('click', () => { status.textContent = ''; $('mail').showModal(); wish.focus(); });
+  $('write').addEventListener('click', () => { status.textContent = ''; $('mail').showModal(); dock(); wish.focus(); });
   $('mail-form').addEventListener('submit', async e => {
     e.preventDefault();
     const text = wish.value.trim();
