@@ -29,17 +29,19 @@ svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-wi
 .row.gap{min-height:0;line-height:1}
 .row.gap b{line-height:1.1}
 .row.sign p{color:#9fdcf5}
+.row .heart{visibility:hidden;margin-left:7px}
+.read .row .heart{visibility:visible}
 .cursor{display:inline-block;width:2px;height:1.1em;margin-right:-2px;vertical-align:-.18em;background:#fff;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 #pick{flex:none;display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:10px;min-height:46px;padding:0 14px;
   border:0;border-top:1px solid #123440;background:#0a263099;color:#dbe9ea;font:inherit;font-size:13px;text-align:left;cursor:pointer}
-#write{flex:none;display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:0 14px;border:0;border-top:1px solid #123440;
-  background:#123c4b;color:#fff;font:inherit;font-size:13.5px;cursor:pointer}
-#write[hidden]{display:none}
 /* giữ sẵn chỗ để khung không nhảy, chỉ hiện khi thư đã viết xong */
-#write{opacity:0;visibility:hidden;transform:translateY(8px)}
-.started.read #write{opacity:1;visibility:visible;transform:none;transition:opacity .7s,transform .7s}
-#write:hover{background:#184c5e}
+#extra{flex:none;display:flex;border-top:1px solid #123440;opacity:0;visibility:hidden;transform:translateY(8px)}
+#extra button{min-height:46px;padding:0 14px;border:0;background:#123c4b;color:#fff;font:inherit;font-size:13.5px;white-space:nowrap;cursor:pointer}
+#extra button:hover{background:#184c5e}
+#write{flex:1;display:flex;align-items:center;justify-content:space-between}
+[hidden]{display:none!important}
+.started.read #extra{opacity:1;visibility:visible;transform:none;transition:opacity .7s,transform .7s}
 #write em{font-style:normal;font-size:12px;color:#9fdcf5}
 #pick:hover{background:#0f3340}
 #pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -51,14 +53,41 @@ dialog::backdrop{background:#010a12b3}
 dialog header{flex:none;display:flex;align-items:center;justify-content:space-between;padding-left:16px;background:#0a2630}
 dialog h2{font-size:15px}
 .close{width:46px;height:46px;padding:13px;border:0;background:none;color:#a9c6cc;cursor:pointer}
-form .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
+dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 .body label{font-size:13px;color:#a9c6cc}
 #wish{width:100%;min-height:120px;resize:vertical;padding:10px 12px;border:1px solid #2a5a69;border-radius:8px;background:#04161e;color:#fff;font:inherit;font-size:16px;line-height:1.5}
 #wish::placeholder{color:#7f9fa7}
 #mail-status{min-height:1.4em;font-size:13px;color:#9fdcf5}
-#send{min-height:46px;border:0;border-radius:8px;background:#9be3ff;color:#04202b;font:inherit;font-weight:600;cursor:pointer}
-#send:hover{background:#c3efff}
-#send:disabled{opacity:.6;cursor:default}
+.main{min-height:46px;border:0;border-radius:8px;background:#9be3ff;color:#04202b;font:inherit;font-weight:600;cursor:pointer}
+.main:hover{background:#c3efff}
+.main:disabled{opacity:.6;cursor:default}
+#quiz .body{justify-items:center;text-align:center;grid-auto-rows:max-content}
+#quiz-icon{height:150px;image-rendering:pixelated;animation:bob .9s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-8px)}}
+#quiz-icon.small{height:118px}
+#quiz-icon.photo{height:auto;width:min(100%,230px,29dvh);border-radius:10px;image-rendering:auto;animation:none}
+#quiz-pick{display:grid;gap:8px;width:100%}
+#quiz-pick p{font-size:14px;line-height:1.45;margin-bottom:4px}
+#quiz-pick button{min-height:44px;padding:0 14px;border:1px solid #2a5a69;border-radius:8px;background:#0a2630;color:#fff;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+#quiz-pick button:hover{background:#184c5e}
+#quiz-pick b{margin-right:10px;color:#ffd45c}
+#quiz-pick button:disabled{opacity:.45;background:none;cursor:default;text-decoration:line-through}
+#quiz-gif{width:min(100%,300px,min(310px,42dvh)*var(--r));aspect-ratio:var(--r);border-radius:10px;overflow:hidden;background:#04161e}
+#quiz-gif video{display:block;width:100%;height:100%}
+#quiz-gif iframe{display:block;width:100%;height:100%;border:0}
+#quiz-form{display:grid;gap:14px;width:100%;font-size:14px}
+#quiz .main{width:100%}
+/* ô nhập thật nằm trong suốt đè lên các gạch để bàn phím điện thoại vẫn mở bình thường */
+#blank{position:relative;display:block;padding:8px 0;border-radius:8px;cursor:text}
+#blank:focus-within{background:#0a2630}
+#answer{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;font-size:16px;cursor:text}
+#slots{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px}
+#slots span{display:flex;gap:6px}
+#slots i{width:24px;height:34px;border-bottom:3px solid #7fa9b5;font-style:normal;font-size:22px;line-height:30px;font-weight:700;color:#fff}
+#blank:focus-within .here{border-color:#ffd45c}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+#quiz-status{min-height:1.4em;font-size:14px;line-height:1.5;color:#ffe9b0;white-space:pre-wrap}
 #list{list-style:none;padding:6px;overflow-y:auto}
 #list button{display:grid;gap:3px;width:100%;padding:10px 12px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 #list button:hover{background:#0f3340}
@@ -79,4 +108,4 @@ form .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
   #panel{flex:0 1 460px;max-height:92%}
   #text{font-size:16px;padding-top:16px;padding-bottom:22px}
 }
-@media (prefers-reduced-motion:reduce){.cursor{animation:none}.started #panel,.started.read #write{transition:none}}
+@media (prefers-reduced-motion:reduce){#quiz #quiz-icon,.shake{animation:none}.cursor{animation:none}.started #panel,.started.read #extra{transition:none}}

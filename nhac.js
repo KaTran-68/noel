@@ -30,6 +30,7 @@ window.Nhac = (() => {
   });
   events.sort((x, y) => x.at - y.at);
 
+  const TURNS = 2; // số lượt chơi trước khi sang bài kế (khoảng 90 giây)
   let ctx, master, noise, timer, origin, index, loop, muted = false;
   const VOICE = { lead: ['square', .1], bass: ['triangle', .22], pad: ['triangle', .06] };
 
@@ -54,7 +55,11 @@ window.Nhac = (() => {
   }
 
   function schedule() {
-    while (true) {
+    if (loop === TURNS) {
+      if (ctx.currentTime < origin + TURNS * LENGTH * BEAT + .6) return;
+      api.stop(); api.onend(); return;
+    }
+    while (loop < TURNS) {
       const e = events[index], when = origin + (loop * LENGTH + e.at) * BEAT;
       if (when > ctx.currentTime + .4) return;
       if (when >= ctx.currentTime - .03) play(e, Math.max(when, ctx.currentTime));
@@ -62,7 +67,9 @@ window.Nhac = (() => {
     }
   }
 
-  return {
+  const api = {
+    onend() {},
+    get running() { return !!ctx && ctx.state === 'running'; },
     start() {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -91,4 +98,5 @@ window.Nhac = (() => {
     hidden(h) { if (ctx) h ? ctx.suspend() : ctx.resume(); },
     beats: { lead: at, total: LENGTH },
   };
+  return api;
 })();

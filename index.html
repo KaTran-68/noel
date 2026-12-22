@@ -10,7 +10,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#010a12">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=24">
 </head>
 <body>
 <canvas id="canvas" aria-hidden="true"></canvas>
@@ -30,14 +30,16 @@
       </span>
     </header>
     <div id="text" tabindex="0"></div>
-    <button id="write" type="button" aria-haspopup="dialog" hidden><span>💌 Đôi lời muốn nói</span><em>Ẩn danh</em></button>
+    <div id="extra">
+      <button id="write" type="button" aria-haspopup="dialog" hidden><span>💌 Đôi lời muốn nói</span><em>Ẩn danh</em></button>
+    </div>
     <button id="pick" type="button" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></svg>
       <span id="now"></span><em>Đổi bài</em>
     </button>
   </section>
 </main>
-<button id="open" type="button"><span id="hint">Chạm để mở quà</span></button>
+<button id="open" type="button"><span>🎮 Chơi Quiz có quà</span></button>
 <dialog id="mail" aria-labelledby="mail-title">
   <form class="sheet" id="mail-form">
     <header><h2 id="mail-title">Đôi lời muốn nói</h2>
@@ -46,9 +48,28 @@
       <label for="wish">Ka chỉ thấy nội dung, không biết ai gửi.</label>
       <textarea id="wish" rows="5" maxlength="1000" required placeholder="Viết gì đó cho Ka nhé..."></textarea>
       <p id="mail-status" role="status"></p>
-      <button id="send" type="submit">Gửi cho Ka</button>
+      <button id="send" class="main" type="submit">Gửi cho Ka</button>
     </div>
   </form>
+</dialog>
+<dialog id="quiz" aria-labelledby="quiz-title">
+  <div class="sheet">
+    <header><h2 id="quiz-title">Đố vui mèo meme</h2>
+      <button class="close" type="button" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body">
+      <img id="quiz-icon" alt="Hình pixel của một chú mèo meme">
+      <div id="quiz-gif" hidden></div>
+      <form id="quiz-form">
+        <p>Mèo meme này tên gì?</p>
+        <label id="blank"><span id="slots" aria-hidden="true"></span>
+          <input id="answer" type="text" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+        <button class="main" type="submit">Trả lời</button>
+      </form>
+      <div id="quiz-pick" role="group" hidden></div>
+      <p id="quiz-status" role="status"></p>
+      <button id="quiz-next" class="main" type="button" hidden></button>
+    </div>
+  </div>
 </dialog>
 <dialog id="songs" aria-labelledby="songs-title">
   <div class="sheet">
@@ -57,10 +78,10 @@
     <ul id="list"></ul>
   </div>
 </dialog>
-<script src="loi-chuc.js?v=8"></script>
-<script src="nhac.js?v=8"></script>
-<script src="may-phat.js?v=8"></script>
-<script src="hinh.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="loi-chuc.js?v=24"></script>
+<script src="nhac.js?v=24"></script>
+<script src="may-phat.js?v=24"></script>
+<script src="hinh.js?v=24"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>

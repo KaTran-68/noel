@@ -48,6 +48,21 @@
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   }
 
+  // ---------- Chỗ đứng: đúng 2 hàng, hàng dưới giãn ra tới hai góc màn hình ----------
+  let spots = {};
+  function placeAll(panel) {
+    const left = Math.min(340, Math.max(0, OX / S - 12));
+    let right = Math.min(900, Math.max(0, (vw - OX) / S - W - 12));
+    // màn hình ngang quá thấp thì khung thư che mất phần đất bên phải, khi đó không giãn sang
+    if (roam && panel.offsetTop + panel.offsetHeight > OY + 596 * S) right = Math.min(right, Math.max(0, (panel.offsetLeft - OX) / S - W - 6));
+    const near = Math.min(left, right, 120);
+    spots = {
+      oiia: 35 - left, hat: 96 - left * .55, dog: 162 - left * .12,
+      kitty: 380 + right * .06, bear: 459 + right * .32, pile: right > 260 ? 500 + right * .66 : null, clap: 536 + right,
+      banana: 72 - near * .35, hatcat: 504 + near * .35,
+    };
+  }
+
   // ---------- Kích thước ----------
   function resize() {
     vw = innerWidth; vh = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
@@ -59,6 +74,7 @@
     // khung lời chúc nằm cạnh cây (màn hình ngang) thì tuần lộc bay quanh nó
     const pb = $('panel');
     roam = b.width < vw * .75 ? { x: pb.offsetLeft + pb.offsetWidth / 2, y: pb.offsetTop + pb.offsetHeight / 2, w: pb.offsetWidth, h: pb.offsetHeight } : null;
+    placeAll(pb);
     sky = document.createElement('canvas'); sky.width = canvas.width; sky.height = canvas.height;
     const g = sky.getContext('2d');
     g.scale(dpr, dpr);
@@ -242,13 +258,16 @@
   }
 
   // ---------- Quà và nhân vật: hiện dần từ dưới lên, viền tuyết trắng ----------
+  function shade(x, y, w, p) {
+    ctx.fillStyle = '#0c3350'; ctx.globalAlpha = .75 * p;
+    ctx.beginPath(); ctx.ellipse(x, y, w * .42, 4, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
   function sprite(s, cx, base, px, start, lift = 0, shadow = true) {
     const p = clamp((t - start) / 2);
     if (p <= 0) return;
     const x0 = cx - s.w * px / 2, y0 = base - s.h * px - lift;
-    ctx.fillStyle = '#0c3350'; ctx.globalAlpha = .75 * p;
-    if (shadow) { ctx.beginPath(); ctx.ellipse(cx, base, s.w * px * .42, 4, 0, 0, TAU); ctx.fill(); }
-    ctx.globalAlpha = 1;
+    if (shadow) shade(cx, base, s.w * px, p);
     if (p >= 1) { ctx.drawImage(s.img, x0, y0, s.w * px, s.h * px); return; }
     const front = s.h - smooth(p) * (s.h + 7);
     for (let j = Math.max(0, Math.floor(front) - 1); j < s.h; j++) for (let i = 0; i < s.w; i++) {
@@ -260,23 +279,27 @@
   }
   // ---------- Mèo meme nhảy trên mây ----------
   const beat = () => Math.abs(Math.sin(clock * 6));
+  // Đỉnh cây ở y≈100, gốc ở y≈616: mọi con đều nằm trọn từ giữa cây (y≈358) trở xuống
   const MEMES = [
-    { x: 82, y: 335, at: 13.4, img: () => H.oiia, move: () => ({ sx: clock % 6 < 4.2 ? Math.cos(clock * 10) : 1, up: 3 * beat() }) },
-    { x: 56, y: 498, at: 13.9, img: () => H.banana, move: () => ({ up: 11 * beat(), sy: .9 + .14 * beat(), r: .07 * Math.sin(clock * 6) }) },
-    { x: 494, y: 335, at: 14.4, img: () => H.hatcat, move: () => ({ up: 6 * beat(), r: .17 * Math.sin(clock * 6) }) },
-    { x: 520, y: 498, at: 14.9, img: () => !calm && Math.sin(clock * 12) > 0 ? H.clapB : H.clapA, move: () => ({ up: 5 * beat() }) },
+    { at: 13.4, spot: 'banana', y: 500, cloud: true, img: () => H.banana, move: () => ({ up: 11 * beat(), sy: .9 + .14 * beat(), r: .07 * Math.sin(clock * 6) }) },
+    { at: 13.9, spot: 'hatcat', y: 500, cloud: true, img: () => H.hatcat, move: () => ({ up: 6 * beat(), r: .17 * Math.sin(clock * 6) }) },
+    { at: 12.2, spot: 'oiia', y: 690, img: () => H.oiia, move: () => ({ sx: clock % 6 < 4.2 ? Math.cos(clock * 10) : 1, up: 3 * beat() }) },
+    { at: 13.2, spot: 'clap', y: 690, img: () => !calm && Math.sin(clock * 12) > 0 ? H.clapB : H.clapA, move: () => ({ up: 5 * beat() }) },
   ];
   function drawMemes() {
     const px = 3.1;
     for (const m of MEMES) {
-      const drift = calm ? 0 : Math.sin(clock * .9 + m.at) * 3, y = m.y + drift;
-      sprite(H.cloud, m.x, y + 14, px, m.at - .4, 0, false);
-      if (t < m.at + 2 || calm) { sprite(m.img(), m.x, y, px, m.at, 0, false); continue; }
+      const x = spots[m.spot], y = m.y + (m.cloud && !calm ? Math.sin(clock * .9 + m.at) * 3 : 0);
+      const snow = () => sprite(H.mound, x, y + (m.cloud ? 9 : 8), px, m.at - .4, 0, false);
+      if (m.cloud) sprite(H.cloud, x, y + 14, px, m.at - .4, 0, false);
+      if (t < m.at + 2 || calm) { sprite(m.img(), x, y, px, m.at, 0, !m.cloud); snow(); continue; }
       const { sx = 1, sy = 1, up = 0, r = 0 } = m.move(), s = m.img(), w = s.w * px, h = s.h * px;
+      if (!m.cloud) shade(x, y, w, 1);
       ctx.save();
-      ctx.translate(m.x, y - up); ctx.rotate(r); ctx.scale(Math.abs(sx) < .12 ? .12 : sx, sy);
+      ctx.translate(x, y - up); ctx.rotate(r); ctx.scale(Math.abs(sx) < .12 ? .12 : sx, sy);
       ctx.drawImage(s.img, -w / 2, -h, w, h);
       ctx.restore();
+      snow();
     }
   }
 
@@ -285,12 +308,14 @@
     sprite(H.giftGold, 228, 692, 3.3, 1.8);
     sprite(H.giftRed, 270, 686, 3.3, 1.2);
     sprite(H.giftTeal, 317, 690, 3.3, 2.3);
-    sprite(H.hat, 58, 676, 3.4, 11.4, hop(0));
-    sprite(H.dog, 146, 693, 3.4, 11.9, hop(1.6));
-    sprite(H.kitty, 400, 693, 3.4, 12.5, hop(3.1));
-    sprite(!calm && t > 14.5 && Math.sin(clock * 6) > 0 ? H.bear : H.bearUp, 502, 690, 3.4, 13);
+    if (spots.pile) { sprite(H.giftTeal, spots.pile - 20, 688, 3.3, 12); sprite(H.giftGold, spots.pile + 18, 692, 3.3, 12.4); }
+    const px = 3.1;
+    sprite(H.hat, spots.hat, 690, px, 11.4, hop(0));
+    sprite(H.dog, spots.dog, 692, px, 11.9, hop(1.6));
+    sprite(H.kitty, spots.kitty, 692, px, 12.5, hop(3.1));
+    sprite(!calm && t > 14.5 && Math.sin(clock * 6) > 0 ? H.bear : H.bearUp, spots.bear, 690, px, 13);
     if (t < T.hearts) return;
-    for (const [x, y, d] of [[58, 590, 0], [141, 616, 1.3], [395, 616, 2.4]]) {
+    for (const [x, y, d] of [[spots.hat, 606, 0], [spots.dog - 4, 622, 1.3], [spots.kitty - 4, 622, 2.4]]) {
       const q = calm ? .3 : ((clock + d) % 3.6) / 1.8;
       if (q > 1) continue;
       ctx.globalAlpha = Math.sin(q * Math.PI);
@@ -323,11 +348,11 @@
     if (e < 0) return;
     const wide = roam !== null, px = (wide ? 3.7 : 3.2) * S, w = H.riderA.w * px, h = H.riderA.h * px;
     const turn = Math.floor(e / FLY.every), dir = turn % 2 ? -1 : 1;
-    // Máy tính: bay vòng quanh khung lời chúc. Điện thoại: bay ngang qua lại sau ngọn cây.
+    // Máy tính: lượn qua lại phía trên khung lời chúc. Điện thoại: bay ngang qua lại sau ngọn cây.
     const pos = wide
       ? s => {
         const far = 1 + 1.4 * (1 - smooth(s / 3.5)), th = -.5 - s / FLY.orbit * TAU;
-        return { x: roam.x + Math.cos(th) * (roam.w / 2 + w * .3) * far, y: roam.y + Math.sin(th) * Math.min(roam.h / 2 + h, vh / 2 - h * .6) * far };
+        return { x: roam.x + Math.cos(th) * roam.w * .52 * far, y: Math.max(h * .6, (roam.y - roam.h / 2) * .5) + Math.sin(th) * h * .26 };
       }
       : s => {
         const k = (s - turn * FLY.every) / FLY.cross, x = -w + k * (vw + 2 * w);
@@ -401,6 +426,8 @@
       row.setAttribute('aria-hidden', 'true');
       num.textContent = i + 1; rest.className = 'rest';
       p.append(shown, rest); row.append(num, p); text.append(row);
+      // cuối chữ ký là trái tim xanh giống trên đầu khung thư
+      if (i === lines.length - 1) p.append(document.querySelector('.name .heart').cloneNode(true));
       const chars = [...line];
       rows.push({ row, num, p, shown, rest, chars, from: total });
       total += chars.length + 1;
@@ -459,7 +486,14 @@
     document.body.classList.add('started');
     if (!player.playing) player.start();
   }
-  $('open').addEventListener('click', () => { begin(); $('replay').focus({ preventScroll: true }); });
+  // Lần đầu vào web phải xong đố vui thì hộp quà mới mở được
+  let locked = !!(window.THIEP.doVui || []).length, openQuiz;
+  const label = () => { $('open').firstElementChild.textContent = locked ? '🎮 Chơi Quiz có quà' : 'Chạm để mở quà 🎁'; };
+  label();
+  $('open').addEventListener('click', () => {
+    if (locked) { if (!player.playing) player.start(); openQuiz(); return; }
+    begin(); $('replay').focus({ preventScroll: true });
+  });
   // Quay lại màn hộp quà; bài đang chọn được giữ nguyên cho lần mở sau
   $('replay').addEventListener('click', () => {
     started = false;
@@ -497,6 +531,129 @@
     d.addEventListener('click', e => { if (e.target === d) d.close(); });
   }
 
+  // ---------- Đố vui mèo meme ----------
+  (() => {
+    const quiz = window.THIEP.doVui || [], modal = $('quiz'), input = $('answer'), slots = $('slots'), say = $('quiz-status');
+    const icon = $('quiz-icon'), gif = $('quiz-gif'), next = $('quiz-next'), form = $('quiz-form'), pick = $('quiz-pick');
+    let at = 0, wrong = 0, solved = false, clap = 0, before = '', clip = null;
+    // lấy ngẫu nhiên nhưng không lặp lại câu vừa hiện
+    const any = list => { const rest = list.filter(s => s !== before); return before = rest[Math.floor(Math.random() * rest.length)] || list[0]; };
+    // hai hình thay nhau để mèo vỗ tay
+    function flip(q, ms) {
+      clearInterval(clap);
+      if (q.anh) { icon.src = q.anh; return; }
+      const src = [H[q.hinh], H[q.hinh2]].map(s => s && s.img.toDataURL());
+      let n = 0;
+      icon.src = src[0];
+      if (src[1] && ms && !calm) clap = setInterval(() => { icon.src = src[++n % 2]; }, ms);
+    }
+    // bỏ dấu, khoảng trắng và không phân biệt hoa thường
+    const letters = s => s.normalize('NFD').replace(/đ/gi, 'd').replace(/[^a-z]/gi, '').toUpperCase();
+    // Bộ gõ Telex có thể biến "bana" thành "bân" nên nuốt mất một hai chữ, vẫn tính là đúng
+    const right = (raw, key) => {
+      const got = letters(raw);
+      if (got === key) return true;
+      if (got === raw.replace(/\s/g, '').toUpperCase() || got.length < key.length - 2) return false;
+      let i = 0;
+      for (const c of key) if (c === got[i]) i++;
+      return i === got.length;
+    };
+    function draw(text = letters(input.value)) {
+      let n = 0;
+      slots.replaceChildren(...quiz[at].dapAn.split(' ').map(word => {
+        const w = document.createElement('span');
+        for (const _ of word) {
+          const s = document.createElement('i');
+          s.textContent = text[n] || '';
+          if (n === text.length) s.className = 'here';
+          w.append(s); n++;
+        }
+        return w;
+      }));
+    }
+    // tải trước video ngay khi hiện câu hỏi; lúc video chạy thì nhạc nền tạm dừng
+    function video(q) {
+      const v = document.createElement('video');
+      v.src = q.video; v.preload = 'auto'; v.playsInline = true; v.controls = true;
+      v.addEventListener('play', () => { if (v.isConnected) player.duck(true); });
+      for (const e of ['pause', 'ended', 'error']) v.addEventListener(e, () => player.duck(false));
+      return v;
+    }
+    function clear() { if (clip) clip.pause(); gif.replaceChildren(); player.duck(false); }
+    function show(i) {
+      const q = quiz[at = i];
+      wrong = 0; solved = false; input.value = ''; say.textContent = '';
+      $('quiz-title').textContent = `${q.anh ? 'Đố vui' : 'Đố vui mèo meme'} (${i + 1}/${quiz.length})`;
+      flip(q, 260); icon.hidden = false; icon.className = q.anh ? 'photo' : q.chon ? 'small' : '';
+      icon.alt = q.moTa || 'Hình pixel của một chú mèo meme';
+      clip = q.video ? video(q) : null;
+      clear(); gif.hidden = true; next.hidden = true; form.hidden = !!q.chon; pick.hidden = !q.chon;
+      if (q.chon) {
+        const ask = document.createElement('p');
+        ask.id = 'quiz-ask'; ask.textContent = q.hoi; pick.setAttribute('aria-labelledby', ask.id);
+        pick.replaceChildren(ask, ...q.chon.map((c, k) => {
+          const b = document.createElement('button'), key = document.createElement('b');
+          b.type = 'button'; key.textContent = 'ABCD'[k] + '.'; b.append(key, c);
+          b.addEventListener('click', () => choose(q, c, b));
+          return b;
+        }));
+        pick.querySelector('button').focus();
+        return;
+      }
+      input.setAttribute('aria-label', `Tên mèo, gồm ${q.dapAn.split(' ').map(w => w.length + ' chữ cái').join(' và ')}`);
+      draw(); input.focus();
+    }
+    function done() {
+      solved = true;
+      if (at + 1 === quiz.length) { locked = false; label(); }
+      next.textContent = at + 1 < quiz.length ? 'Câu tiếp theo' : 'Nhận quà 🎁';
+      next.hidden = false; next.focus({ preventScroll: true });
+    }
+    function choose(q, c, b) {
+      if (c !== q.dapAn) {
+        say.textContent = any(window.THIEP.cauSai);
+        b.disabled = true;
+        pick.classList.remove('shake'); void pick.offsetWidth; pick.classList.add('shake');
+        pick.querySelector('button:enabled').focus({ preventScroll: true });
+        say.scrollIntoView({ block: 'nearest' }); // máy nhỏ: cuộn cho thấy câu trêu
+        return;
+      }
+      pick.hidden = true;
+      win(q.dap);
+    }
+    function win(line) {
+      const q = quiz[at], f = clip || document.createElement('iframe');
+      if (!clip) f.src = `https://giphy.com/embed/${q.gif}`; f.title = q.ten || q.dapAn; f.referrerPolicy = 'no-referrer'; f.allowFullscreen = true;
+      gif.style.setProperty('--r', q.tiLe); gif.replaceChildren(f);
+      icon.hidden = true; gif.hidden = false;
+      if (clip) { clip.muted = player.muted; clip.play().catch(() => {}); }
+      form.hidden = true; clearInterval(clap);
+      say.textContent = `${any(window.THIEP.cauDung)} 🎉\n${line || `Chính là ${q.dapAn}!`}`;
+      done();
+    }
+    input.addEventListener('input', e => {
+      const max = quiz[at].dapAn.replace(/ /g, '').length;
+      if (!e.isComposing && letters(input.value).length > max) input.value = letters(input.value).slice(0, max);
+      say.textContent = ''; draw();
+    });
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const key = letters(quiz[at].dapAn);
+      if (solved) return;
+      if (right(input.value, key)) return win();
+      if (!letters(input.value)) say.textContent = 'Bạn điền tên mèo vào chỗ trống nhé.';
+      else say.textContent = any(window.THIEP.cauSai) + (++wrong < 3 ? '' : `\nGợi ý: ${quiz[at].dapAn.split(' ').map(w => [...w].map((c, i) => i < wrong - 2 ? c : '_').join(' ')).join('   ')}`);
+      slots.classList.remove('shake'); void slots.offsetWidth; slots.classList.add('shake');
+      input.focus(); input.select();
+    });
+    next.addEventListener('click', () => at + 1 < quiz.length ? show(at + 1) : modal.close());
+    // Lỡ đóng giữa chừng thì mở lại ở câu đang dở
+    openQuiz = () => {
+      for (const q of quiz) if (q.anh) new Image().src = q.anh;
+      modal.showModal(); show(solved ? at + 1 : at); };
+    modal.addEventListener('close', () => { clear(); clearInterval(clap); });
+  })();
+
   // ---------- Gửi lời chúc ẩn danh vào Google Form ----------
   const box = window.THIEP.hopThu, wish = $('wish'), send = $('send'), status = $('mail-status');
   $('write').hidden = !(box && box.form && box.o);
@@ -520,6 +677,5 @@
   new ResizeObserver(resize).observe(stage);
   resize();
   requestAnimationFrame(frame);
-  // Điện thoại thường chặn nhạc tới lần chạm đầu tiên, nên nói rõ trong lời mời
-  player.auto(() => { $('hint').textContent = 'Chạm để mở quà và bật nhạc ♪'; });
+  player.auto();
 })();

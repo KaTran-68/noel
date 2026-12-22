@@ -69,6 +69,9 @@ window.Hinh = (() => {
   }
   const cloud = mirror(['...oooo.....', '..oLLLLooo..', '.oLLLLLLLLoo', 'oLLLLLLLLLLL', 'oCCLLLLCCLLL', '.ooCCCCCCCCC', '...ooooooooo'], false);
 
+  // Ụ tuyết phủ trước chân mấy mèo meme
+  const mound = mirror(['......HH.HHH', '...HHwwHwwww', '.HHwwwwwwwww', 'Hwwwwwwwwwww', 'iiHwwwwwHwww', '.LiiiHHiiiHH', '...LLLLLLLLL'], false);
+
   const sack = ['...SSS..', '..SsssS.', '.SssssS.', '.SsssssS', 'SssssssS', 'SssssssS', 'SssssssS', '.SssssS.', '..SSSS..'];
   // Gấu con quàng khăn, cầm kẹo gậy
   function bear(up) {
@@ -146,7 +149,7 @@ window.Hinh = (() => {
 
   return {
     PAL, FONT,
-    hat: bake(hat), banana: bake(banana), oiia: bake(oiia), hatcat: bake(hatcat), clapA: bake(clapcat(false)), clapB: bake(clapcat(true)), cloud: bake(cloud),
+    hat: bake(hat), banana: bake(banana), oiia: bake(oiia), hatcat: bake(hatcat), clapA: bake(clapcat(false)), clapB: bake(clapcat(true)), cloud: bake(cloud), mound: bake(mound),
     dog: bake(dog), kitty: bake(kitty), bearUp: bake(bear(true)), bear: bake(bear(false)),
     giftRed: bake(gift(15, 12, 'r', 'R', 'Y')), giftGold: bake(gift(9, 8, 'y', 'r', 'r')), giftTeal: bake(gift(12, 10, 't', 'T', 'Y')),
     riderA: bake(rider(true)), riderB: bake(rider(false)),
