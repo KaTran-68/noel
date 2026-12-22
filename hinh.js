@@ -3,7 +3,7 @@ window.Hinh = (() => {
   const PAL = {
     o: '#3b3552', w: '#fffaf5', c: '#fbeacb', p: '#ff9fb2', k: '#2a2038', r: '#e8262f', R: '#b3131f',
     t: '#35b5ab', T: '#1d857f', f: '#ffd2ac', n: '#ff9a86', b: '#30222f', y: '#ffd76a', Y: '#fff0b8',
-    s: '#a9642f', S: '#7e451c', m: '#c4424a', h: '#9be3ff', H: '#e6f9ff', g: '#5cc4f0',
+    s: '#a9642f', S: '#7e451c', m: '#c4424a', h: '#9be3ff', i: '#d6e6fb', q: '#454d80', d: '#c98d55', D: '#8d5c36', a: '#ecca8f', H: '#e6f9ff', g: '#5cc4f0',
   };
   const grid = rows => rows.map(r => [...r]);
   const mirror = (rows, odd) => grid(rows.map(r => r + [...r].reverse().join('').slice(odd ? 1 : 0)));
@@ -50,6 +50,49 @@ window.Hinh = (() => {
     return g;
   }
 
+  function cat(paw) {
+    const g = mirror([
+      '....qqq........', '...qiiiq.......', '...qiiiiq......', '...qiiiiiq.....', '...qiiiiiiqqqqq', '...qiiiiiiiiiii',
+      '..qiiiiiiiiiiii', '.qiiiiiiiiiiiii', 'qiiiiiiiiiiiiii', 'qiiiiiikkiiiiii', 'qiiiiiikkiiiiik', 'qiiiiiiiiiiiiii',
+      'qiiiiiiiiiiikkk', 'qiiiiiiiiiiiiii', '.qiiiiiiiiiiiii', '..qqiiiiiiiiiii', '....qqiiiiiiiii', ...Array(8).fill('.....qiiiiiiiii'),
+    ], false);
+    // viền sáng trắng ở đỉnh đầu và bên phải như ánh đèn hắt vào
+    const q = (y, x) => g[y] && g[y][x] === 'q';
+    const lit = [];
+    g.forEach((r, y) => r.forEach((c, x) => { if (c === 'i' && y < 15 && (q(y - 1, x) || q(y - 2, x) || q(y, x + 1) || q(y, x + 2))) lit.push([y, x]); }));
+    for (const [y, x] of lit) g[y][x] = 'w';
+    return stamp(g, ['.kk..kk.', 'kwwkkwwk', 'kwwkkwwk', 'kwwkkwwk', '.kwwwwk.', '.kwwwwk.', '.kwwwwk.', '..kkkk..'], 21, paw);
+  }
+
+  // Ông già Noel cưỡi tuần lộc, nhìn ngang, hướng sang phải; hai dáng chân để phi
+  function rider(stretch) {
+    const g = Array.from({ length: 26 }, () => Array(38).fill('.'));
+    const put = (x, y, ...rows) => stamp(g, rows, x + 2, y + 1);
+    const legs = stretch
+      ? [[[9, 19], [8, 20], [7, 21], [6, 22]], [[11, 19], [11, 20], [10, 21], [9, 22]], [[19, 19], [20, 20], [21, 21], [22, 22]], [[17, 19], [18, 20], [19, 21], [19, 22]]]
+      : [[[8, 19], [8, 20], [9, 21], [10, 22]], [[10, 19], [11, 20], [12, 21], [13, 22]], [[19, 19], [19, 20], [18, 21], [17, 22]], [[17, 19], [16, 20], [15, 21], [15, 22]]];
+    legs.forEach((l, n) => l.forEach(([x, y], i) => put(x, y, i === 3 || n % 2 ? 'DD' : 'dd')));
+    put(3, 6, ...sack.map(r => r.replace(/s/g, 't').replace(/S/g, 'T')));
+    put(6, 13, 'cc.', 'ccd');
+    put(8, 14, '.dddddddddddd.', 'dddddddddddddd', 'dddddddddddddd', 'ddcccccccccddd', '.cccccccccccc.');
+    put(20, 10, '..dddd', '.ddddd', '.ddddd', 'dddddd', 'ddddd.');
+    put(20, 6, 'DD', '.D');
+    put(22, 6, '.dddddd...', 'ddddddddd.', 'dddkkdddrr', 'dddddddcrr', '.ddddccc..');
+    put(21, 0, 'a..a..a.a', 'a.a...a.a', 'aaa...aaa', '.aa...aa.', '..a...a..', '..a...a..');
+    put(11, 14, 'rrrrrrrr', 'rrrrrrrr', 'yyyyyyyy');
+    put(10, 0, '...rrr...', '..rrrrr..', '.rrrrrrr.', 'wwwwwwwww');
+    put(8, 1, 'ww', 'ww');
+    put(11, 4, 'ffffkff.', 'fffffffn', 'wwwwwwww', '.wwwwwww');
+    put(10, 8, '.rrrwwwww..', 'rrrrrwwwrr.', 'rrrrrrrrrrt', 'bbbbbyybb.t', 'rrrrrrrr...', 'wwwwwwww...');
+    put(14, 13, 'rrr..', '.rrr.', '..bbb', '..bbbb');
+    // viền tối quanh hình cho nổi trên nền sao
+    const filled = g.map(r => r.map(c => c !== '.'));
+    g.forEach((r, y) => r.forEach((c, x) => {
+      if (c === '.' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => filled[y + j] && filled[y + j][x + i])) r[x] = 'o';
+    }));
+    return g;
+  }
+
   function gift(w, h, body, dark, ribbon) {
     const mid = w >> 1, g = [], lid = Math.max(3, h * .28 | 0);
     for (let y = 0; y < h; y++) {
@@ -87,6 +130,7 @@ window.Hinh = (() => {
     PAL, FONT,
     hat: bake(hat), muffs: bake(muffs), bow: bake(bow), santaUp: bake(santa(true)), santaDown: bake(santa(false)),
     giftRed: bake(gift(15, 12, 'r', 'R', 'Y')), giftGold: bake(gift(9, 8, 'y', 'r', 'r')), giftTeal: bake(gift(12, 10, 't', 'T', 'Y')),
-    heart: bake(heart),
+    riderA: bake(rider(true)), riderB: bake(rider(false)),
+    cat: bake(cat(13)), catUp: bake(cat(12)), heart: bake(heart),
   };
 })();

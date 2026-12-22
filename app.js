@@ -13,7 +13,7 @@
   const span = (t, [a, b]) => clamp((t - a) / (b - a));
   const hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
-  let vw, vh, dpr, S, OX, OY, t = 0, started = false, clock = 0, stars = [], sky, glyphs;
+  let vw, vh, dpr, S, OX, OY, t = 0, started = false, clock = 0, stars = [], sky, glyphs, roam = null;
 
   // ---------- Bảng ký tự vẽ sẵn ----------
   const CHARS = [...'vxw&VXo0H|'], CW = 6.4, CH = 8, LEVELS = 10;
@@ -56,6 +56,9 @@
     S = Math.max(.1, Math.min(b.width / W, b.height / HT));
     OX = b.left + (b.width - W * S) / 2; OY = b.top + (b.height - HT * S) / 2;
     buildGlyphs(); leafAt = -1;
+    // khung lời chúc nằm cạnh cây (màn hình ngang) thì tuần lộc bay quanh nó
+    const pb = $('panel');
+    roam = b.width < vw * .75 ? { x: pb.offsetLeft + pb.offsetWidth / 2, y: pb.offsetTop + pb.offsetHeight / 2, w: pb.offsetWidth, h: pb.offsetHeight } : null;
     sky = document.createElement('canvas'); sky.width = canvas.width; sky.height = canvas.height;
     const g = sky.getContext('2d');
     g.scale(dpr, dpr);
@@ -257,9 +260,11 @@
   }
   const hop = (d, h = 5) => calm || t < 14 ? 0 : Math.max(0, Math.sin(clock * 3 + d)) * h;
   function drawFriends() {
+    // Mèo ngồi sau đống quà, giơ hai ngón tay
+    sprite(!calm && t > 13 && Math.sin(clock * 5) > 0 ? H.catUp : H.cat, 288, 662, 3.3, 9.6, calm || t < 13 ? 0 : 1.5 + 1.5 * Math.sin(clock * 2.5));
     sprite(H.giftGold, 228, 692, 3.3, 1.8);
     sprite(H.giftRed, 270, 686, 3.3, 1.2);
-    sprite(H.giftTeal, 317, 690, 3.3, 2.3);
+    sprite(H.giftTeal, 326, 692, 3.3, 2.3);
     sprite(H.hat, 58, 676, 3.4, 11.4, hop(0));
     sprite(H.muffs, 142, 693, 3.4, 11.9, hop(1.6));
     sprite(H.bow, 398, 693, 3.4, 12.5, hop(3.1));
@@ -272,6 +277,43 @@
       ctx.drawImage(H.heart.img, x - 7, y - 7 - q * 22, 14, 14);
       ctx.globalAlpha = 1;
     }
+  }
+
+  // ---------- Ông già Noel cưỡi tuần lộc bay ngang trời (toạ độ theo cả màn hình) ----------
+  const FLY = { start: 10.5, cross: 13, every: 15, orbit: 17 };
+  function drawRider() {
+    const e = t - FLY.start;
+    if (e < 0) return;
+    const wide = roam !== null, px = (wide ? 3.7 : 3.2) * S, w = H.riderA.w * px, h = H.riderA.h * px;
+    const turn = Math.floor(e / FLY.every), dir = turn % 2 ? -1 : 1;
+    // Máy tính: bay vòng quanh khung lời chúc. Điện thoại: bay ngang qua lại sau ngọn cây.
+    const pos = wide
+      ? s => {
+        const far = 1 + 1.4 * (1 - smooth(s / 3.5)), th = -.5 - s / FLY.orbit * TAU;
+        return { x: roam.x + Math.cos(th) * (roam.w / 2 + w * .3) * far, y: roam.y + Math.sin(th) * Math.min(roam.h / 2 + h, vh / 2 - h * .6) * far };
+      }
+      : s => {
+        const k = (s - turn * FLY.every) / FLY.cross, x = -w + k * (vw + 2 * w);
+        return { x: dir > 0 ? x : vw - x, y: OY + 178 * S + Math.sin(k * 9 + turn) * 16 * S };
+      };
+    const now = calm ? (wide ? FLY.orbit * .25 : FLY.cross * .84) : e;
+    // vệt bụi sao phía sau
+    for (let i = 1; i <= 26 && !calm; i++) {
+      const p = pos(now - .3 - i * .1), fade = 1 - i / 26;
+      ctx.globalAlpha = fade * (.35 + .65 * Math.sin(clock * 7 + i * 2.1) ** 2);
+      ctx.fillStyle = i % 3 ? '#ffe08a' : '#bfeaff';
+      const s = (1.4 + 2.4 * hash(i, 41)) * Math.max(1, S);
+      ctx.fillRect(p.x, p.y + h * .2 + (hash(i, 42) - .5) * h * .5 + (1 - fade) * h * .25, s, s);
+    }
+    ctx.globalAlpha = 1;
+    const p = pos(now), q = pos(now + .05), vx = (q.x - p.x) / S, vy = (q.y - p.y) / S;
+    // ở hai đầu vòng bay, hình lật mỏng dần như đang quay người
+    const face = clamp(vx / 1.6, -1, 1) || 1, flip = Math.abs(face) < .15 ? .15 * Math.sign(face) : face;
+    ctx.save();
+    ctx.translate(p.x, p.y); ctx.scale(flip, 1);
+    ctx.rotate(clamp(Math.atan2(vy, Math.abs(vx)), -.45, .45) * .6);
+    ctx.drawImage((calm || Math.sin(clock * 9) > 0 ? H.riderA : H.riderB).img, -w / 2, -h / 2, w, h);
+    ctx.restore();
   }
 
   // ---------- Hộp quà mở đầu, tia sáng, tuyết ----------
@@ -361,6 +403,7 @@
     ctx.globalAlpha = 1;
     if (!started) drawIntro();
     else {
+      drawRider();
       const k = S * dpr, rot = clock * .42;
       ctx.setTransform(k, 0, 0, k, OX * dpr, OY * dpr);
       treeLayer(rot); drawLights(rot); drawBalls(rot); drawStar(); drawTitle(); drawFriends();
@@ -378,7 +421,13 @@
     player.start();
   }
   $('open').addEventListener('click', () => { begin(); $('replay').focus({ preventScroll: true }); });
-  $('replay').addEventListener('click', begin);
+  // Quay lại màn hộp quà; bài đang chọn được giữ nguyên cho lần mở sau
+  $('replay').addEventListener('click', () => {
+    started = false;
+    player.stop();
+    document.body.classList.remove('started');
+    $('open').focus({ preventScroll: true });
+  });
   $('mute').addEventListener('click', () => {
     player.mute(!player.muted);
   });

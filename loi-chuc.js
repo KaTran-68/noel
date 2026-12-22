@@ -9,10 +9,10 @@ window.THIEP = {
 
   // Danh sách nhạc. Bài đầu tiên phát khi mở quà. Bài không có "file" là nhạc 8-bit có sẵn.
   baiHat: [
+    { ten: "Chẳng Giống Giáng Sinh", caSi: "Lu, Willistic & datfitzx", file: "bai-hat/chang-giong-giang-sinh.m4a" },
     { ten: "Jingle Bells", caSi: "Bản 8-bit" },
     { ten: "All I Want For Christmas Is You", caSi: "Mariah Carey", file: "bai-hat/all-i-want.m4a" },
     { ten: "Last Christmas", caSi: "Wham!", file: "bai-hat/last-christmas.m4a" },
-    { ten: "Chẳng Giống Giáng Sinh", caSi: "Lu, Willistic & datfitzx", file: "bai-hat/chang-giong-giang-sinh.m4a" },
     { ten: "chờ chút...", caSi: "TINH HÀ \"SAY HI\" feat. CONGB", file: "bai-hat/cho-chut.m4a" },
     { ten: "Xmas Day, Em Đâu", caSi: "Kai Đinh, PiaLinh, Dangrangto", file: "bai-hat/xmas-day-em-dau.m4a" },
   ],
