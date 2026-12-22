@@ -3,7 +3,7 @@ window.Hinh = (() => {
   const PAL = {
     o: '#3b3552', w: '#fffaf5', c: '#fbeacb', p: '#ff9fb2', k: '#2a2038', r: '#e8262f', R: '#b3131f',
     t: '#35b5ab', T: '#1d857f', f: '#ffd2ac', n: '#ff9a86', b: '#30222f', y: '#ffd76a', Y: '#fff0b8',
-    s: '#a9642f', S: '#7e451c', m: '#c4424a', h: '#9be3ff', i: '#d6e6fb', q: '#454d80', d: '#c98d55', D: '#8d5c36', a: '#ecca8f', H: '#e6f9ff', g: '#5cc4f0',
+    s: '#a9642f', S: '#7e451c', m: '#c4424a', h: '#9be3ff', d: '#c98d55', D: '#8d5c36', a: '#ecca8f', H: '#e6f9ff', g: '#5cc4f0',
   };
   const grid = rows => rows.map(r => [...r]);
   const mirror = (rows, odd) => grid(rows.map(r => r + [...r].reverse().join('').slice(odd ? 1 : 0)));
@@ -36,32 +36,17 @@ window.Hinh = (() => {
   const bow = stamp(bunny(), ['rr..rr', 'rRrrRr', 'rRyyRr', 'rrrrrr', 'r....r'], 9, 5);
   stamp(bow, ['yy'], 8, 17);
 
-  const santaBody = mirror([
-    '.......ooooo', '......orrrrr', '.....orrrrrr', '....orrrrrrr', '....orrrrrrr', '...owwwwwwww', '...owwwwwwww', '...offffffff', '...offwwwfff', '...offfkkfff', '...offfkkffn', '...owppffffn', '...owwwwwwww', '...owwwwwwmm', '...owwwwwwww', '....owwwwwww', '..oorrwwwwww', '.orrrrwwwwww', '.orrrrrwwwww', '.orrrrrrrwww', '.obbbbbbbbyy', '.obbbbbbbbyy', '.orrrrrrrrrr', '.owwwwwwwwww', '..obbbbboo..', '..obbbbbbo..',
-  ], false);
   const sack = ['...SSS..', '..SsssS.', '.SssssS.', '.SsssssS', 'SssssssS', 'SssssssS', 'SssssssS', '.SssssS.', '..SSSS..'];
-  function santa(up) {
-    let g = pad(santaBody.map(r => [...r]), 5, 5);
-    // bao quà nằm phía sau, nên chỉ tô vào ô trống
-    sack.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.' && g[14 + j][26 + i] === '.') g[14 + j][26 + i] = c; }));
-    stamp(g, ['.www.', 'wwwww', 'wwwww', '.www.'], 23, 2);
-    if (up) stamp(g, ['.ttt...', '.tttt..', '.tttT..', '..www..', '..rrrr.', '...rrrr', '....rrr'], 0, 11);
-    else stamp(g, ['ttt....', 'tttw...', 'tttwrr.', '...wrrr', '....rrr'], 0, 13);
+  // Gấu con quàng khăn, cầm kẹo gậy
+  function bear(up) {
+    const g = pad(mirror(['..ooo.....', '.odddo....', '.odcddoooo', '.odddddddd', '..oddddddd', '.odddddddd', '.oddkkdddd', '.oddkkdccc', '.oddppcckk', '.oddppcccc', '.odddddccc', '..oddddddd', '..orrrrrrr', '.oorrrrrrr', 'odddoddddd', 'odddodcccc', 'oddoddcccc', '.ooodccccc', '..oddccccc', '..oddccccc', '..odddcccc', '..odddddoo', '..odddddo.', '...ooooo..'], false), 3, 4);
+    stamp(g, ['rRr', '.rr', '.Rr', '.rr'], 14, 13);
+    stamp(g, ['.wr.', 'r..w', 'w..r', 'r...', 'w...', 'r...', 'w...', 'r...', 'w...'], 22, 8);
+    if (up) {
+      for (let y = 13; y < 18; y++) for (let x = 3; x < 7; x++) g[y][x] = '.';
+      stamp(g, ['.oo....', 'oddo...', 'odddo..', '.odddoo', '..odddd', '...oodd', '.....oo'], 0, 9);
+    }
     return g;
-  }
-
-  function cat(paw) {
-    const g = mirror([
-      '....qqq........', '...qiiiq.......', '...qiiiiq......', '...qiiiiiq.....', '...qiiiiiiqqqqq', '...qiiiiiiiiiii',
-      '..qiiiiiiiiiiii', '.qiiiiiiiiiiiii', 'qiiiiiiiiiiiiii', 'qiiiiiikkiiiiii', 'qiiiiiikkiiiiik', 'qiiiiiiiiiiiiii',
-      'qiiiiiiiiiiikkk', 'qiiiiiiiiiiiiii', '.qiiiiiiiiiiiii', '..qqiiiiiiiiiii', '....qqiiiiiiiii', ...Array(8).fill('.....qiiiiiiiii'),
-    ], false);
-    // viền sáng trắng ở đỉnh đầu và bên phải như ánh đèn hắt vào
-    const q = (y, x) => g[y] && g[y][x] === 'q';
-    const lit = [];
-    g.forEach((r, y) => r.forEach((c, x) => { if (c === 'i' && y < 15 && (q(y - 1, x) || q(y - 2, x) || q(y, x + 1) || q(y, x + 2))) lit.push([y, x]); }));
-    for (const [y, x] of lit) g[y][x] = 'w';
-    return stamp(g, ['.kk..kk.', 'kwwkkwwk', 'kwwkkwwk', 'kwwkkwwk', '.kwwwwk.', '.kwwwwk.', '.kwwwwk.', '..kkkk..'], 21, paw);
   }
 
   // Ông già Noel cưỡi tuần lộc, nhìn ngang, hướng sang phải; hai dáng chân để phi
@@ -128,9 +113,9 @@ window.Hinh = (() => {
 
   return {
     PAL, FONT,
-    hat: bake(hat), muffs: bake(muffs), bow: bake(bow), santaUp: bake(santa(true)), santaDown: bake(santa(false)),
+    hat: bake(hat), muffs: bake(muffs), bow: bake(bow), bearUp: bake(bear(true)), bear: bake(bear(false)),
     giftRed: bake(gift(15, 12, 'r', 'R', 'Y')), giftGold: bake(gift(9, 8, 'y', 'r', 'r')), giftTeal: bake(gift(12, 10, 't', 'T', 'Y')),
     riderA: bake(rider(true)), riderB: bake(rider(false)),
-    cat: bake(cat(13)), catUp: bake(cat(12)), heart: bake(heart),
+    heart: bake(heart),
   };
 })();

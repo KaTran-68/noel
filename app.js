@@ -260,15 +260,13 @@
   }
   const hop = (d, h = 5) => calm || t < 14 ? 0 : Math.max(0, Math.sin(clock * 3 + d)) * h;
   function drawFriends() {
-    // Mèo ngồi sau đống quà, giơ hai ngón tay
-    sprite(!calm && t > 13 && Math.sin(clock * 5) > 0 ? H.catUp : H.cat, 288, 662, 3.3, 9.6, calm || t < 13 ? 0 : 1.5 + 1.5 * Math.sin(clock * 2.5));
     sprite(H.giftGold, 228, 692, 3.3, 1.8);
     sprite(H.giftRed, 270, 686, 3.3, 1.2);
-    sprite(H.giftTeal, 326, 692, 3.3, 2.3);
+    sprite(H.giftTeal, 317, 690, 3.3, 2.3);
     sprite(H.hat, 58, 676, 3.4, 11.4, hop(0));
     sprite(H.muffs, 142, 693, 3.4, 11.9, hop(1.6));
     sprite(H.bow, 398, 693, 3.4, 12.5, hop(3.1));
-    sprite(!calm && t > 14.5 && Math.sin(clock * 6) > 0 ? H.santaDown : H.santaUp, 508, 688, 3.4, 13);
+    sprite(!calm && t > 14.5 && Math.sin(clock * 6) > 0 ? H.bear : H.bearUp, 502, 690, 3.4, 13);
     if (t < T.hearts) return;
     for (const [x, y, d] of [[58, 590, 0], [142, 606, 1.3], [398, 606, 2.4]]) {
       const q = calm ? .3 : ((clock + d) % 3.6) / 1.8;
@@ -453,8 +451,29 @@
   };
   player.onchange();
   $('pick').addEventListener('click', () => dialog.showModal());
-  $('close').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  for (const d of document.querySelectorAll('dialog')) {
+    d.querySelector('.close').addEventListener('click', () => d.close());
+    d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  }
+
+  // ---------- Gửi lời chúc ẩn danh vào Google Form ----------
+  const box = window.THIEP.hopThu, wish = $('wish'), send = $('send'), status = $('mail-status');
+  $('write').hidden = !(box && box.form && box.o);
+  $('write').addEventListener('click', () => { status.textContent = ''; $('mail').showModal(); wish.focus(); });
+  $('mail-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const text = wish.value.trim();
+    if (!text || send.disabled) return;
+    send.disabled = true; status.textContent = 'Đang gửi...';
+    try {
+      // Google không cho trang khác đọc phản hồi (no-cors), nên chỉ biết được là đã gửi tới nơi hay mất mạng
+      await fetch(box.form, { method: 'POST', mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer', body: new URLSearchParams({ [box.o]: text }) });
+      wish.value = ''; status.textContent = 'Đã gửi rồi, cảm ơn bạn 🩵';
+    } catch {
+      status.textContent = 'Chưa gửi được. Bạn kiểm tra mạng rồi bấm gửi lại nhé.';
+    }
+    send.disabled = false;
+  });
   document.addEventListener('visibilitychange', () => { last = 0; player.hidden(document.hidden); });
   addEventListener('resize', resize);
   new ResizeObserver(resize).observe(stage);

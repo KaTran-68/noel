@@ -7,6 +7,9 @@ window.THIEP = {
   ],
   nguoiGui: "Ka - Noen Noem",
 
+  // Nơi nhận lời chúc ẩn danh (Google Form). Để form trống thì nút gửi tự ẩn.
+  hopThu: { form: "https://docs.google.com/forms/d/e/1FAIpQLSdfyBYa7dTnx623x7_c-GpiAY_1aIyY_otFY-I4kUzR_ImRDg/formResponse", o: "entry.1578367149" },
+
   // Danh sách nhạc. Bài đầu tiên phát khi mở quà. Bài không có "file" là nhạc 8-bit có sẵn.
   baiHat: [
     { ten: "Chẳng Giống Giáng Sinh", caSi: "Lu, Willistic & datfitzx", file: "bai-hat/chang-giong-giang-sinh.m4a" },
