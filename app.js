@@ -416,13 +416,13 @@
   function begin() {
     t = 0; typed = -1; text.scrollTop = 0; started = true;
     document.body.classList.add('started');
-    player.start();
+    if (!player.playing) player.start();
   }
   $('open').addEventListener('click', () => { begin(); $('replay').focus({ preventScroll: true }); });
   // Quay lại màn hộp quà; bài đang chọn được giữ nguyên cho lần mở sau
   $('replay').addEventListener('click', () => {
     started = false;
-    player.stop();
+    player.start();
     document.body.classList.remove('started');
     $('open').focus({ preventScroll: true });
   });
@@ -479,4 +479,5 @@
   new ResizeObserver(resize).observe(stage);
   resize();
   requestAnimationFrame(frame);
+  player.auto();
 })();
