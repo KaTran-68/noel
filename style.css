@@ -1,8 +1,10 @@
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:#010a12;overflow:hidden;-webkit-text-size-adjust:100%}
 body{color:#dbe9ea;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
-#canvas{position:fixed;inset:0;width:100%;height:100%}
-#layout{position:relative;height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;
+/* --h là chiều cao màn hình khi chưa mở bàn phím, app.js ghim lại để bàn phím không làm xô lệch */
+:root{--h:100dvh}
+#canvas{position:fixed;inset:0;width:100%;height:var(--h)}
+#layout{position:relative;height:var(--h);display:flex;flex-direction:column;align-items:center;
   padding:calc(max(8px,env(safe-area-inset-top)) + 46px) 12px max(12px,env(safe-area-inset-bottom));gap:6px}
 #stage{flex:1;min-height:0;width:100%}
 #panel{width:100%;max-width:560px;max-height:48%;display:flex;flex-direction:column;overflow:hidden;
@@ -46,10 +48,10 @@ svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-wi
 .started.read #extra{opacity:1;visibility:visible;transform:none;transition:opacity .7s,transform .7s}
 #write em{font-style:normal;font-size:12px;color:#9fdcf5}
 #pick:hover{background:#184c5e}
-dialog{width:min(440px,100% - 24px);max-height:min(80dvh,560px);margin:auto;padding:0;overflow:hidden;color:#dbe9ea;
+dialog{width:min(440px,100% - 24px);max-height:min(var(--h)*.8,560px);margin:auto;padding:0;overflow:hidden;color:#dbe9ea;
   background:#061c26;border:1px solid #1b4654;border-radius:14px}
 dialog::backdrop{background:#010a12b3}
-.sheet{display:flex;flex-direction:column;max-height:min(80dvh,560px)}
+.sheet{display:flex;flex-direction:column;max-height:min(var(--h)*.8,560px)}
 dialog header{flex:none;display:flex;align-items:center;justify-content:space-between;padding-left:16px;background:#0a2630}
 dialog h2{font-size:15px}
 .close{width:46px;height:46px;padding:13px;border:0;background:none;color:#a9c6cc;cursor:pointer}
@@ -71,17 +73,23 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 #hint{width:min(320px,100% - 48px)}
 #hint-text{padding:14px 0 18px;text-align:center;font-size:18px;line-height:1.5;color:#fff}
 #quiz-icon.small{height:118px}
-#quiz-icon.photo{height:auto;width:min(100%,230px,29dvh);border-radius:10px;image-rendering:auto;animation:none}
+#quiz-icon.photo{height:auto;width:min(100%,230px,var(--h)*.29);border-radius:10px;image-rendering:auto;animation:none}
 #quiz-pick{display:grid;gap:8px;width:100%}
 #quiz-pick p{font-size:14px;line-height:1.45;margin-bottom:4px}
 #quiz-pick button{min-height:44px;padding:0 14px;border:1px solid #2a5a69;border-radius:8px;background:#0a2630;color:#fff;font:inherit;font-size:14px;text-align:left;cursor:pointer}
 #quiz-pick button:hover{background:#184c5e}
 #quiz-pick b{margin-right:10px;color:#ffd45c}
 #quiz-pick button:disabled{opacity:.45;background:none;cursor:default;text-decoration:line-through}
-#quiz-gif{width:min(100%,300px,min(310px,42dvh)*var(--r));aspect-ratio:var(--r);border-radius:10px;overflow:hidden;background:#04161e}
+#quiz-gif{width:min(100%,300px,min(310px,var(--h)*.42)*var(--r));aspect-ratio:var(--r);border-radius:10px;overflow:hidden;background:#04161e}
 #quiz-gif video{display:block;width:100%;height:100%}
 #quiz-gif iframe{display:block;width:100%;height:100%;border:0}
-#quiz-form{display:grid;gap:14px;width:100%;font-size:14px}
+#quiz-form{display:contents;font-size:14px}
+#quiz-form p{font-size:14px}
+#blank{width:100%}
+/* câu trêu nằm ngay dưới ô chữ, trên các nút, để bàn phím không che */
+#quiz-status{order:1}
+#quiz .main,#hint-open{order:2}
+#quiz-form:not([hidden])~#quiz-status{min-height:3em}
 #quiz .main{width:100%}
 /* ô nhập thật nằm trong suốt đè lên các gạch để bàn phím điện thoại vẫn mở bình thường */
 #blank{position:relative;display:block;padding:8px 0;border-radius:8px;cursor:text}
@@ -101,17 +109,22 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 #list small{font-size:12px;color:#8fb0b8}
 #list [aria-current=true]{background:#123c4b}
 #list [aria-current=true] strong{color:#9fdcf5}
-#open{position:fixed;inset:0;width:100%;height:100%;border:0;background:none;cursor:pointer;color:#ffe9b0;font:inherit;font-size:18px}
+#open{position:fixed;inset:0;width:100%;height:var(--h);border:0;background:none;cursor:pointer;color:#ffe9b0;font:inherit;font-size:18px}
 #open span{position:absolute;left:0;right:0;top:calc(50% + 100px);text-align:center;text-shadow:0 0 14px #ffb84a99}
 #open:focus-visible{outline:none}
 #open:focus-visible span{text-decoration:underline;text-underline-offset:6px}
 .started #open{display:none}
 :focus-visible{outline:2px solid #9fdcf5;outline-offset:-3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media (min-width:860px) and (min-aspect-ratio:1/1),(max-height:520px) and (orientation:landscape){
-  #layout{flex-direction:row;justify-content:center;gap:24px;padding:16px 4vw}
-  #stage{height:100%;max-width:92vh}
-  #panel{flex:0 1 460px;max-height:min(92%,100% - 76px)}
-  #text{font-size:16px;padding-top:16px;padding-bottom:22px}
+/* .wide do app.js đặt: dùng @media thì bàn phím làm màn hình dọc bị hiểu nhầm thành ngang */
+.wide #layout{flex-direction:row;justify-content:center;gap:24px;padding:16px 4vw}
+.wide #stage{height:100%;max-width:92vh}
+.wide #panel{flex:0 1 460px;max-height:min(92%,100% - 76px)}
+.wide #text{font-size:16px;padding-top:16px;padding-bottom:22px}
+/* Điện thoại: ghim khung có ô nhập ở phía trên để bàn phím không phải đẩy trang lên */
+@media (pointer:coarse),(max-width:600px){
+  #quiz,#mail{margin:60px auto auto;max-height:min(var(--h) - 68px,580px)}
+  #quiz .sheet,#mail .sheet{max-height:min(var(--h) - 68px,580px)}
+  #quiz-icon:not(.small):not(.photo){height:min(104px,var(--h)*.15)}
 }
 @media (prefers-reduced-motion:reduce){#quiz #quiz-icon,.shake{animation:none}.cursor{animation:none}.started #panel,.started.read #extra{transition:none}}

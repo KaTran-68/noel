@@ -64,8 +64,28 @@
   }
 
   // ---------- Kích thước ----------
+  // Bàn phím điện thoại mở ra có thể làm màn hình thấp đi: khi đó giữ nguyên mọi thứ, đừng xếp lại
+  const touch = matchMedia('(pointer:coarse),(max-width:600px)');
+  const wide = matchMedia('(min-width:860px) and (min-aspect-ratio:1/1),(max-height:520px) and (orientation:landscape)');
+  let typing = false, typingEnd = 0;
+  addEventListener('focusin', e => { if (e.target.matches('input,textarea')) { clearTimeout(typingEnd); typing = true; } });
+  addEventListener('focusout', e => {
+    if (!e.target.matches('input,textarea')) return;
+    clearTimeout(typingEnd);
+    // chờ bàn phím thu xuống hẳn; iPhone đôi khi để trang lệch lại nên kéo về đầu
+    typingEnd = setTimeout(() => { typing = false; scrollTo(0, 0); if (innerWidth !== vw || innerHeight !== vh) resize(); }, 700);
+  });
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => {
+    const el = document.activeElement;
+    // ô nhập đã nằm trên bàn phím rồi thì không cần trang cuộn lên
+    if (typing && touch.matches && scrollY && el.getBoundingClientRect().bottom + scrollY < visualViewport.height) scrollTo(0, 0);
+  });
   function resize() {
-    vw = innerWidth; vh = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+    if (typing && touch.matches && innerWidth === vw && innerHeight < vh) return;
+    vw = innerWidth; vh = innerHeight;
+    document.documentElement.style.setProperty('--h', vh + 'px');
+    document.body.classList.toggle('wide', wide.matches);
+    dpr = Math.min(devicePixelRatio || 1, 2);
     canvas.width = vw * dpr; canvas.height = vh * dpr;
     const b = stage.getBoundingClientRect();
     S = Math.max(.1, Math.min(b.width / W, b.height / HT));
@@ -620,7 +640,9 @@
         return;
       }
       input.setAttribute('aria-label', `Tên mèo, gồm ${q.dapAn.split(' ').map(w => w.length + ' chữ cái').join(' và ')}`);
-      draw(); input.focus();
+      draw();
+      // điện thoại: để người chơi tự chạm rồi bàn phím mới mở
+      if (touch.matches) say.textContent = 'Chạm vào các gạch để gõ'; else input.focus();
     }
     function done() {
       solved = true;
@@ -666,7 +688,7 @@
       input.focus(); input.select();
     });
     $('hint-open').addEventListener('click', () => { $('hint-text').textContent = quiz[at].goiY; $('hint').showModal(); dock(); });
-    $('hint').addEventListener('close', () => input.focus());
+    $('hint').addEventListener('close', () => { if (!touch.matches) input.focus(); });
     next.addEventListener('click', () => at + 1 < quiz.length ? show(at + 1) : modal.close());
     // Lỡ đóng giữa chừng thì mở lại ở câu đang dở
     openQuiz = () => {
@@ -678,7 +700,7 @@
   // ---------- Gửi lời chúc ẩn danh vào Google Form ----------
   const box = window.THIEP.hopThu, wish = $('wish'), send = $('send'), status = $('mail-status');
   $('write').hidden = !(box && box.form && box.o);
-  $('write').addEventListener('click', () => { status.textContent = ''; $('mail').showModal(); dock(); wish.focus(); });
+  $('write').addEventListener('click', () => { status.textContent = ''; $('mail').showModal(); dock(); if (!touch.matches) wish.focus(); });
   $('mail-form').addEventListener('submit', async e => {
     e.preventDefault();
     const text = wish.value.trim();
