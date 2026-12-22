@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Merry Xmas 🩵</title>
+<meta name="description" content="Có một món quà Giáng sinh gửi bạn. Chạm để mở nhé!">
+<meta property="og:title" content="Merry Xmas 🩵">
+<meta property="og:description" content="Có một món quà Giáng sinh gửi bạn. Chạm để mở nhé!">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#010a12">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="canvas" aria-hidden="true"></canvas>
+<main id="layout">
+  <div id="stage" role="img" aria-label="Cây thông Noel lấp lánh với dòng chữ Merry Xmas, ba chú thỏ và ông già Noel"></div>
+  <section id="panel" aria-label="Lời chúc">
+    <header>
+      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="name">Merry Xmas</span>
+      <span class="tools">
+        <button id="mute" type="button" aria-label="Tắt nhạc" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 9q3 3 0 6M18.500 6.500q5.500 5.500 0 11"/><path class="off" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg>
+        </button>
+        <button id="replay" type="button" aria-label="Xem lại từ đầu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.200-5.100M5 4v4h4"/></svg>
+        </button>
+      </span>
+    </header>
+    <div id="text" tabindex="0"></div>
+    <button id="pick" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></svg>
+      <span id="now"></span><em>Đổi bài</em>
+    </button>
+  </section>
+</main>
+<button id="open" type="button"><span>Chạm để mở quà</span></button>
+<dialog id="songs" aria-labelledby="songs-title">
+  <div class="sheet">
+    <header><h2 id="songs-title">Chọn bài hát</h2>
+      <button id="close" type="button" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <ul id="list"></ul>
+  </div>
+</dialog>
+<script src="loi-chuc.js"></script>
+<script src="nhac.js"></script>
+<script src="may-phat.js"></script>
+<script src="hinh.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
