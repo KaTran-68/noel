@@ -3,7 +3,7 @@ window.Hinh = (() => {
   const PAL = {
     o: '#3b3552', w: '#fffaf5', c: '#fbeacb', p: '#ff9fb2', k: '#2a2038', r: '#e8262f', R: '#b3131f',
     t: '#35b5ab', T: '#1d857f', f: '#ffd2ac', n: '#ff9a86', b: '#30222f', y: '#ffd76a', Y: '#fff0b8',
-    s: '#a9642f', S: '#7e451c', m: '#c4424a', h: '#9be3ff', d: '#c98d55', D: '#8d5c36', a: '#ecca8f', H: '#e6f9ff', g: '#5cc4f0',
+    s: '#a9642f', S: '#7e451c', m: '#c4424a', h: '#9be3ff', i: '#dbe8fb', j: '#a4bde6', P: '#ff7fa3', e: '#e3ab33', v: '#a3a5b5', V: '#74768a', u: '#34364a', U: '#8c93bd', F: '#e2a67e', L: '#b9d6ea', C: '#86adc9', d: '#c98d55', D: '#8d5c36', a: '#ecca8f', H: '#e6f9ff', g: '#5cc4f0',
   };
   const grid = rows => rows.map(r => [...r]);
   const mirror = (rows, odd) => grid(rows.map(r => r + [...r].reverse().join('').slice(odd ? 1 : 0)));
@@ -17,7 +17,6 @@ window.Hinh = (() => {
     for (let i = 0; i < t; i++) out.unshift(Array(w).fill('.'));
     return out;
   }
-  const swap = (g, map) => g.map(r => r.map(c => map[c] || c));
 
   const bunny = () => mirror([
     '..ooo....', '.owwwo...', '.owpwo...', '.owpwo...', '.owpwwo..', '..owpwo..', '..owpwooo', '..owwwwww',
@@ -29,12 +28,46 @@ window.Hinh = (() => {
     '......RrrrR....', '....RrrrrrrrR..', '...Rrrrrrrrrrww', '..Rrrrrrrrrrrww', '.wwwwwwwwwwww..', '.wwwwwwwwwwww..',
   ], 1, 3);
 
-  let muffs = stamp(bunny(), ['tttttt', 'tttttt'], 5, 6);
-  for (const x of [0, 14]) stamp(muffs, ['ttt', 'tTt', 'tTt', 'tTt', 'ttt'], x, 9);
-  muffs = swap(muffs, { w: 'c', r: 't' });
+  // Cún tai cụp, đốm nâu quanh mắt, thè lưỡi
+  const dog = pad(mirror(['...oooooo', '.oocccccc', 'osscccccc', 'osscccccc', 'osscccccc', 'ossckkccc', 'ossckkckk', 'ossppccck', 'oosppcckc', '.oocccccm', '..ooocccc', '..otttttt', '.occttttt', 'occoccccc', '.oooccccc', '..occcccc', '..occccoo', '..occco..', '...ooo...'], true), 0, 3);
+  stamp(dog, ['.sss', 'ssss', 'skks', 'skks'], 10, 3);
+  stamp(dog, ['.oo.', 'osso', 'oso.', 'so..'], 15, 11);
 
-  const bow = stamp(bunny(), ['rr..rr', 'rRrrRr', 'rRyyRr', 'rrrrrr', 'r....r'], 9, 5);
-  stamp(bow, ['yy'], 8, 17);
+  // Mèo xanh nhạt, nơ hồng, đeo chuông
+  const CAT = ['.oo......', 'oiio.....', 'oipio....', 'oippioooo', 'oiiiiiiii', 'oiiiiiiii', 'oiikkiiii', 'oiikkiiip', 'oppiiiiki', '.oiiiiiii', '..oooiiii', '..orrrrrr', '.oiirrrrr', 'oiioiiiii', '.oooiiiii', '..oiiiiii', '..oiiiioo', '..oiiio..', '...ooo...'];
+  const kitty = pad(mirror(CAT, true), 0, 3);
+  stamp(kitty, ['j.j.j', '..j..'], 6, 4);
+  stamp(kitty, ['PP.PP', 'PPyPP', 'PP.PP'], 11, 1);
+  stamp(kitty, ['yy', 'yy'], 8, 12);
+  stamp(kitty, ['.oo.', 'oijo', '.oio', '.oio', 'oio.', 'io..'], 15, 9);
+
+  // ---------- Mèo meme (tự vẽ lại kiểu pixel) ----------
+  const recolor = (g, map) => g.map(r => r.map(c => map[c] || c));
+  // Banana Cat: mèo mít ướt mặc đồ quả chuối
+  const banana = mirror(['.......oS', '.......oS', '......oyy', '.....oyyy', '....oyyyy', '...oyyyyy', '..oyyyyyy', '..oyywwww', '.oyywwwww', '.oywkkwww', '.oywkkwwp', '.oywhwwkk', '.oyyhwwmm', '.oyyywwww', '..oyyyyyy', '..oyyyyyy', '..oyyyyyy', '...oyyyyy', '...owwoyy', '....oo.oo'], true);
+  banana.forEach((r, y) => { if (y > 2 && y < 18) for (let x = 9; x < 17; x++) if (r[x] === 'y' && (r[x + 1] === 'o' || r[x + 2] === 'o')) r[x] = 'e'; });
+  // OIIA Cat: mèo xám trắng há miệng xoay tròn
+  const oiia = recolor(mirror(CAT, true), { i: 'v', r: 'v' });
+  stamp(oiia, ['V.V.V', '..V..'], 6, 4);
+  stamp(oiia, ['wwwww', 'wkkkw', '.mmm.'], 6, 7);
+  stamp(oiia, ['p'], 8, 7);
+  stamp(oiia, ['.www.', 'wwwww', 'wwwww', '.www.'], 6, 11);
+  // Mèo con trắng đội mũ tai thỏ
+  const hatcat = pad(recolor(mirror(CAT, true), { i: 'w', r: 'w' }), 2, 2, 5);
+  stamp(hatcat, ['..ooo.....ooo..', '.oPPPo...oPPPo.', '.oPwPo...oPwPo.', '.oPwPo...oPwPo.', '.oPwPo...oPwPo.', '.oPPPPoooPPPPo.', 'oPPPPPPPPPPPPPo', 'oPPPPPPPPPPPPPo', 'oPPPPPPPPPPPPPo', 'oPPwwwwwwwwwPPo'], 3, 0);
+  stamp(hatcat, ['PPP'], 9, 16);
+  stamp(hatcat, ['.oo.', 'owwo', '.owo', '.owo', 'owo.', 'wo..'], 17, 14);
+  // Mèo đen cười hở răng, vỗ tay
+  function clapcat(together) {
+    const g = recolor(mirror(CAT, true), { i: 'u', r: 'u', p: 'u', o: 'U', k: 'y' });
+    stamp(g, ['y', 'y'], 3, 6); stamp(g, ['k', 'k'], 4, 6); stamp(g, ['k', 'k'], 12, 6); stamp(g, ['y', 'y'], 13, 6);
+    stamp(g, ['..p..', 'kkkkkkkkk'.slice(0, 5)], 6, 7);
+    stamp(g, ['kwwwwwwwk', '.kwkwkwk.', '..kkkkk..'], 4, 8);
+    if (together) stamp(g, ['.ff.ff.', 'ffffFff', 'ffffFff', '.ffFff.'], 5, 12);
+    else stamp(g, ['.ff.......ff.', 'ffff.....ffff', 'ffff.....ffff', '.ff.......ff.'], 2, 12);
+    return g;
+  }
+  const cloud = mirror(['...oooo.....', '..oLLLLooo..', '.oLLLLLLLLoo', 'oLLLLLLLLLLL', 'oCCLLLLCCLLL', '.ooCCCCCCCCC', '...ooooooooo'], false);
 
   const sack = ['...SSS..', '..SsssS.', '.SssssS.', '.SsssssS', 'SssssssS', 'SssssssS', 'SssssssS', '.SssssS.', '..SSSS..'];
   // Gấu con quàng khăn, cầm kẹo gậy
@@ -113,7 +146,8 @@ window.Hinh = (() => {
 
   return {
     PAL, FONT,
-    hat: bake(hat), muffs: bake(muffs), bow: bake(bow), bearUp: bake(bear(true)), bear: bake(bear(false)),
+    hat: bake(hat), banana: bake(banana), oiia: bake(oiia), hatcat: bake(hatcat), clapA: bake(clapcat(false)), clapB: bake(clapcat(true)), cloud: bake(cloud),
+    dog: bake(dog), kitty: bake(kitty), bearUp: bake(bear(true)), bear: bake(bear(false)),
     giftRed: bake(gift(15, 12, 'r', 'R', 'Y')), giftGold: bake(gift(9, 8, 'y', 'r', 'r')), giftTeal: bake(gift(12, 10, 't', 'T', 'Y')),
     riderA: bake(rider(true)), riderB: bake(rider(false)),
     heart: bake(heart),

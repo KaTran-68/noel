@@ -25,7 +25,7 @@ window.MayPhat = (() => {
     },
     get playing() { return playing; },
     // Thử phát ngay khi vừa vào web. Nhiều trình duyệt chặn tới khi người xem chạm vào trang; khi đó nhạc bắt đầu lúc mở quà.
-    auto() { if (songs[current].file) audio.play().then(() => { playing = true; }, () => {}); },
+    auto(blocked) { if (songs[current].file) audio.play().then(() => { playing = true; }, e => { if (e.name === 'NotAllowedError') blocked(); }); },
     choose(i) { current = i; songs[i].loi = false; api.mute(false); api.start(); },
     mute(m) { muted = m; audio.muted = m; chip.mute(m); api.onchange(); },
     hidden(h) {

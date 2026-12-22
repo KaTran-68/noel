@@ -242,12 +242,12 @@
   }
 
   // ---------- Quà và nhân vật: hiện dần từ dưới lên, viền tuyết trắng ----------
-  function sprite(s, cx, base, px, start, lift = 0) {
+  function sprite(s, cx, base, px, start, lift = 0, shadow = true) {
     const p = clamp((t - start) / 2);
     if (p <= 0) return;
     const x0 = cx - s.w * px / 2, y0 = base - s.h * px - lift;
     ctx.fillStyle = '#0c3350'; ctx.globalAlpha = .75 * p;
-    ctx.beginPath(); ctx.ellipse(cx, base, s.w * px * .42, 4, 0, 0, TAU); ctx.fill();
+    if (shadow) { ctx.beginPath(); ctx.ellipse(cx, base, s.w * px * .42, 4, 0, 0, TAU); ctx.fill(); }
     ctx.globalAlpha = 1;
     if (p >= 1) { ctx.drawImage(s.img, x0, y0, s.w * px, s.h * px); return; }
     const front = s.h - smooth(p) * (s.h + 7);
@@ -258,23 +258,62 @@
       ctx.fillRect(x0 + i * px, y0 + j * px, px + .3, px + .3);
     }
   }
+  // ---------- Mèo meme nhảy trên mây ----------
+  const beat = () => Math.abs(Math.sin(clock * 6));
+  const MEMES = [
+    { x: 82, y: 335, at: 13.4, img: () => H.oiia, move: () => ({ sx: clock % 6 < 4.2 ? Math.cos(clock * 10) : 1, up: 3 * beat() }) },
+    { x: 56, y: 498, at: 13.9, img: () => H.banana, move: () => ({ up: 11 * beat(), sy: .9 + .14 * beat(), r: .07 * Math.sin(clock * 6) }) },
+    { x: 494, y: 335, at: 14.4, img: () => H.hatcat, move: () => ({ up: 6 * beat(), r: .17 * Math.sin(clock * 6) }) },
+    { x: 520, y: 498, at: 14.9, img: () => !calm && Math.sin(clock * 12) > 0 ? H.clapB : H.clapA, move: () => ({ up: 5 * beat() }) },
+  ];
+  function drawMemes() {
+    const px = 3.1;
+    for (const m of MEMES) {
+      const drift = calm ? 0 : Math.sin(clock * .9 + m.at) * 3, y = m.y + drift;
+      sprite(H.cloud, m.x, y + 14, px, m.at - .4, 0, false);
+      if (t < m.at + 2 || calm) { sprite(m.img(), m.x, y, px, m.at, 0, false); continue; }
+      const { sx = 1, sy = 1, up = 0, r = 0 } = m.move(), s = m.img(), w = s.w * px, h = s.h * px;
+      ctx.save();
+      ctx.translate(m.x, y - up); ctx.rotate(r); ctx.scale(Math.abs(sx) < .12 ? .12 : sx, sy);
+      ctx.drawImage(s.img, -w / 2, -h, w, h);
+      ctx.restore();
+    }
+  }
+
   const hop = (d, h = 5) => calm || t < 14 ? 0 : Math.max(0, Math.sin(clock * 3 + d)) * h;
   function drawFriends() {
     sprite(H.giftGold, 228, 692, 3.3, 1.8);
     sprite(H.giftRed, 270, 686, 3.3, 1.2);
     sprite(H.giftTeal, 317, 690, 3.3, 2.3);
     sprite(H.hat, 58, 676, 3.4, 11.4, hop(0));
-    sprite(H.muffs, 142, 693, 3.4, 11.9, hop(1.6));
-    sprite(H.bow, 398, 693, 3.4, 12.5, hop(3.1));
+    sprite(H.dog, 146, 693, 3.4, 11.9, hop(1.6));
+    sprite(H.kitty, 400, 693, 3.4, 12.5, hop(3.1));
     sprite(!calm && t > 14.5 && Math.sin(clock * 6) > 0 ? H.bear : H.bearUp, 502, 690, 3.4, 13);
     if (t < T.hearts) return;
-    for (const [x, y, d] of [[58, 590, 0], [142, 606, 1.3], [398, 606, 2.4]]) {
+    for (const [x, y, d] of [[58, 590, 0], [141, 616, 1.3], [395, 616, 2.4]]) {
       const q = calm ? .3 : ((clock + d) % 3.6) / 1.8;
       if (q > 1) continue;
       ctx.globalAlpha = Math.sin(q * Math.PI);
       ctx.drawImage(H.heart.img, x - 7, y - 7 - q * 22, 14, 14);
       ctx.globalAlpha = 1;
     }
+  }
+
+  // ---------- Sao băng: mỗi chu kỳ một vệt, lệch giờ và lệch chỗ cho tự nhiên ----------
+  const METEOR = { every: 5.5, life: 1.1 };
+  function drawMeteor() {
+    if (calm) return;
+    const n = Math.floor(clock / METEOR.every), k = (clock - n * METEOR.every - hash(n, 51) * 4) / METEOR.life;
+    if (k <= 0 || k >= 1) return;
+    const dir = hash(n, 52) < .5 ? -1 : 1, angle = .45 + hash(n, 53) * .35, size = Math.min(1.6, Math.max(.8, vw / 800));
+    const dx = Math.cos(angle) * dir, dy = Math.sin(angle), run = k * (330 + hash(n, 54) * 170) * size;
+    const x = vw * (dir > 0 ? .02 + hash(n, 55) * .6 : .98 - hash(n, 55) * .6) + dx * run, y = vh * (.02 + hash(n, 56) * .26) + dy * run;
+    const len = 130 * size * Math.min(1, k * 4), a = Math.sin(Math.PI * Math.sqrt(k));
+    const g = ctx.createLinearGradient(x, y, x - dx * len, y - dy * len);
+    g.addColorStop(0, `rgba(240,252,255,${a})`); g.addColorStop(.25, `rgba(170,222,255,${a * .55})`); g.addColorStop(1, 'rgba(150,210,255,0)');
+    ctx.strokeStyle = g; ctx.lineWidth = 2.2 * size; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - dx * len, y - dy * len); ctx.stroke();
+    glow(GLOW.ice, x, y, 13 * size, a);
   }
 
   // ---------- Ông già Noel cưỡi tuần lộc bay ngang trời (toạ độ theo cả màn hình) ----------
@@ -371,6 +410,7 @@
     const n = Math.floor(span(t, [T.type[0], Math.min(T.type[1], T.type[0] + total / 12)]) * total);
     if (n === typed) return;
     typed = n;
+    document.body.classList.toggle('read', n >= total);
     let active = rows[0];
     for (const r of rows) {
       const k = clamp(n - r.from, 0, r.chars.length);
@@ -399,12 +439,13 @@
     ctx.fillStyle = '#e8f8ff';
     for (const s of stars) { ctx.globalAlpha = s.a * (.5 + .5 * Math.sin(clock * 1.7 + s.p)); ctx.fillRect(s.x, s.y, s.r + .6, s.r + .6); }
     ctx.globalAlpha = 1;
+    drawMeteor();
     if (!started) drawIntro();
     else {
       drawRider();
       const k = S * dpr, rot = clock * .42;
       ctx.setTransform(k, 0, 0, k, OX * dpr, OY * dpr);
-      treeLayer(rot); drawLights(rot); drawBalls(rot); drawStar(); drawTitle(); drawFriends();
+      treeLayer(rot); drawLights(rot); drawBalls(rot); drawStar(); drawTitle(); drawMemes(); drawFriends();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       drawBurst();
       type();
@@ -423,7 +464,7 @@
   $('replay').addEventListener('click', () => {
     started = false;
     player.start();
-    document.body.classList.remove('started');
+    document.body.classList.remove('started', 'read');
     $('open').focus({ preventScroll: true });
   });
   $('mute').addEventListener('click', () => {
@@ -479,5 +520,6 @@
   new ResizeObserver(resize).observe(stage);
   resize();
   requestAnimationFrame(frame);
-  player.auto();
+  // Điện thoại thường chặn nhạc tới lần chạm đầu tiên, nên nói rõ trong lời mời
+  player.auto(() => { $('hint').textContent = 'Chạm để mở quà và bật nhạc ♪'; });
 })();

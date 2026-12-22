@@ -10,16 +10,16 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#010a12">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <canvas id="canvas" aria-hidden="true"></canvas>
 <main id="layout">
-  <div id="stage" role="img" aria-label="Cây thông Noel lấp lánh với dòng chữ Merry Xmas, ba chú thỏ, gấu con và ông già Noel cưỡi tuần lộc"></div>
+  <div id="stage" role="img" aria-label="Cây thông Noel lấp lánh với dòng chữ Merry Xmas, thỏ, cún, mèo, gấu con, mấy chú mèo meme nhảy trên mây và ông già Noel cưỡi tuần lộc"></div>
   <section id="panel" aria-label="Lời chúc">
     <header>
       <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="name">Merry Xmas</span>
+      <span class="name">Merry Xmas <svg class="heart" viewBox="0 0 7 7" aria-hidden="true"><path fill="#5cc4f0" d="M1 0h2v1h1v-1h2v1h1v3h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-3h1z"/><path fill="#9be3ff" d="M1 1h2v1h1v-1h2v3h-1v1h-1v1h-1v-1h-1v-1h-1z"/><path fill="#e6f9ff" d="M1 1h1v1h-1z"/></svg></span>
       <span class="tools">
         <button id="mute" type="button" aria-label="Tắt nhạc" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 9q3 3 0 6M18.500 6.500q5.500 5.500 0 11"/><path class="off" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg>
@@ -30,23 +30,23 @@
       </span>
     </header>
     <div id="text" tabindex="0"></div>
-    <button id="write" type="button" aria-haspopup="dialog" hidden><span>💌 Gửi lời chúc cho Ka</span><em>Ẩn danh</em></button>
+    <button id="write" type="button" aria-haspopup="dialog" hidden><span>💌 Đôi lời muốn nói</span><em>Ẩn danh</em></button>
     <button id="pick" type="button" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></svg>
       <span id="now"></span><em>Đổi bài</em>
     </button>
   </section>
 </main>
-<button id="open" type="button"><span>Chạm để mở quà</span></button>
+<button id="open" type="button"><span id="hint">Chạm để mở quà</span></button>
 <dialog id="mail" aria-labelledby="mail-title">
   <form class="sheet" id="mail-form">
-    <header><h2 id="mail-title">Gửi lời chúc cho Ka</h2>
+    <header><h2 id="mail-title">Đôi lời muốn nói</h2>
       <button class="close" type="button" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     <div class="body">
       <label for="wish">Ka chỉ thấy nội dung, không biết ai gửi.</label>
       <textarea id="wish" rows="5" maxlength="1000" required placeholder="Viết gì đó cho Ka nhé..."></textarea>
       <p id="mail-status" role="status"></p>
-      <button id="send" type="submit">Gửi lời chúc</button>
+      <button id="send" type="submit">Gửi cho Ka</button>
     </div>
   </form>
 </dialog>
@@ -57,10 +57,10 @@
     <ul id="list"></ul>
   </div>
 </dialog>
-<script src="loi-chuc.js?v=4"></script>
-<script src="nhac.js?v=4"></script>
-<script src="may-phat.js?v=4"></script>
-<script src="hinh.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="loi-chuc.js?v=8"></script>
+<script src="nhac.js?v=8"></script>
+<script src="may-phat.js?v=8"></script>
+<script src="hinh.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
