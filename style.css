@@ -64,6 +64,12 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 #quiz .body{justify-items:center;text-align:center;grid-auto-rows:max-content}
 #quiz-icon{height:150px;image-rendering:pixelated;animation:bob .9s ease-in-out infinite alternate}
 @keyframes bob{to{transform:translateY(-8px)}}
+#quiz-icon.xoay{animation:spin 2.7s linear infinite}
+@keyframes spin{70%,100%{transform:rotateY(1440deg)}}
+#hint-open{justify-self:center;min-height:44px;padding:0 18px;border:1px solid #2a5a69;border-radius:22px;background:none;color:#ffe9b0;font:inherit;font-size:14px;cursor:pointer}
+#hint-open:hover{background:#123c4b}
+#hint{width:min(320px,100% - 48px)}
+#hint-text{padding:14px 0 18px;text-align:center;font-size:18px;line-height:1.5;color:#fff}
 #quiz-icon.small{height:118px}
 #quiz-icon.photo{height:auto;width:min(100%,230px,29dvh);border-radius:10px;image-rendering:auto;animation:none}
 #quiz-pick{display:grid;gap:8px;width:100%}

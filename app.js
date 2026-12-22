@@ -584,7 +584,8 @@
       const q = quiz[at = i];
       wrong = 0; solved = false; input.value = ''; say.textContent = '';
       $('quiz-title').textContent = `${q.anh ? 'Đố vui' : 'Đố vui mèo meme'} (${i + 1}/${quiz.length})`;
-      flip(q, 260); icon.hidden = false; icon.className = q.anh ? 'photo' : q.chon ? 'small' : '';
+      flip(q, 260); icon.hidden = false; icon.className = q.anh ? 'photo' : q.chon ? 'small' : q.xoay ? 'xoay' : '';
+      $('hint-open').hidden = !q.goiY;
       icon.alt = q.moTa || 'Hình pixel của một chú mèo meme';
       clip = q.video ? video(q) : null;
       clear(); gif.hidden = true; next.hidden = true; form.hidden = !!q.chon; pick.hidden = !q.chon;
@@ -646,6 +647,8 @@
       slots.classList.remove('shake'); void slots.offsetWidth; slots.classList.add('shake');
       input.focus(); input.select();
     });
+    $('hint-open').addEventListener('click', () => { $('hint-text').textContent = quiz[at].goiY; $('hint').showModal(); });
+    $('hint').addEventListener('close', () => input.focus());
     next.addEventListener('click', () => at + 1 < quiz.length ? show(at + 1) : modal.close());
     // Lỡ đóng giữa chừng thì mở lại ở câu đang dở
     openQuiz = () => {

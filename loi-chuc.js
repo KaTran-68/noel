@@ -12,8 +12,8 @@ window.THIEP = {
 
   // Đố vui: hinh là tên hình pixel trong hinh.js, gif là mã GIF trên giphy.com, tiLe là rộng / cao của GIF.
   doVui: [
-    { hinh: "banana", dapAn: "Banana Cat", gif: "ruyS8Zw9sBqE5UjOnY", tiLe: "220 / 217" },
-    { hinh: "oiia", dapAn: "UIA Cat", gif: "Mot2nz72u4HFHEw3Fr", tiLe: "480 / 360" },
+    { hinh: "banana", dapAn: "Banana Cat", gif: "ruyS8Zw9sBqE5UjOnY", tiLe: "220 / 217", goiY: "1 loại trái cây" },
+    { hinh: "oiia", dapAn: "UIA Cat", gif: "Mot2nz72u4HFHEw3Fr", tiLe: "480 / 360", goiY: "3 nguyên âm", xoay: true },
     // Câu trắc nghiệm: dapAn phải trùng với một lựa chọn trong chon
     { hinh: "clapA", hinh2: "clapB", hoi: "Bạn sẽ có tương tác cuối cùng như nào với bé mèo này?",
       chon: ["Vỗ tay theo", "Kêu nó im lặng", "Bắt tay", "Xoa đầu"], dapAn: "Bắt tay", dap: "Bắt tay cái, từ nay là anh em! 🤝",
