@@ -102,6 +102,36 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 .shake{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 #quiz-status{min-height:1.4em;font-size:14px;line-height:1.5;color:#ffe9b0;white-space:pre-wrap}
+/* ---------- Photobooth ---------- */
+#booth .body{grid-auto-rows:max-content}
+#booth-open{border-left:1px solid #1f5566!important}
+#booth-cam{display:grid;gap:12px;justify-items:center}
+#booth-view{position:relative;width:min(100%,(var(--h) - 330px)*1.333);min-width:200px;aspect-ratio:4/3;overflow:hidden;border-radius:10px;background:#04161e}
+#booth-view video{display:block;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);visibility:hidden}
+.live #booth-view video{visibility:visible}
+#booth-note{position:absolute;inset:0;display:grid;place-content:center;padding:12px;text-align:center;font-size:14px}
+#booth-count{position:absolute;inset:0;display:grid;place-content:center;font-size:96px;color:#fff;text-shadow:0 2px 18px #000c}
+#booth-dots{position:absolute;top:8px;left:10px;font-size:14px;color:#fff;text-shadow:0 1px 4px #000}
+#booth-view::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash #booth-view::after{animation:flash .5s ease-out}
+@keyframes flash{from{opacity:.95}}
+#booth-cam .main{width:100%}
+#booth-done{display:grid;grid-template-columns:fit-content(56%) minmax(0,1fr);gap:14px;align-items:start}
+#booth-out{display:block;max-width:100%;height:auto;max-height:min(var(--h) - 230px,410px);border-radius:4px;-webkit-touch-callout:default}
+#booth-tools,.chips{display:grid;gap:8px}
+#booth-tools{gap:14px}
+.chips button,.plain{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 10px;border:1px solid #2a5a69;border-radius:8px;background:none;color:#dbe9ea;font:inherit;font-size:13.5px;cursor:pointer}
+.chips button:hover,.plain:hover{background:#123c4b}
+.chips [aria-pressed=true]{background:#184c5e;border-color:#9be3ff;color:#fff}
+.chips i{width:22px;height:22px;border-radius:5px;border:1px solid #ffffff66}
+#booth-frames{grid-template-columns:repeat(3,1fr)}
+#booth-frames button{padding:0}
+#booth-status{min-height:1.5em;font-size:13.5px;line-height:1.5;text-align:center;color:#ffe9b0}
+#booth-more{display:flex;gap:8px}
+#booth-more .plain{position:relative;flex:1;text-align:center;color:#dbe9ea}
+#booth-more .plain:focus-within{outline:2px solid #9fdcf5}
+#booth-privacy{font-size:12px;text-align:center;color:#8fb0b8}
+@media (pointer:fine){#booth-snap-label{display:none}}
 #list{list-style:none;padding:6px;overflow-y:auto}
 #list button{display:grid;gap:3px;width:100%;padding:10px 12px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 #list button:hover{background:#0f3340}
@@ -126,8 +156,10 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 .wide #text{font-size:16px;padding-top:16px;padding-bottom:22px}
 /* Điện thoại: ghim khung có ô nhập ở phía trên để bàn phím không phải đẩy trang lên */
 @media (pointer:coarse),(max-width:600px){
-  #quiz,#mail{margin:60px auto auto;max-height:min(var(--h) - 68px,580px)}
-  #quiz .sheet,#mail .sheet{max-height:min(var(--h) - 68px,580px)}
+  #quiz,#mail,#booth{margin:60px auto auto;max-height:min(var(--h) - 68px,580px)}
+  #quiz .sheet,#mail .sheet,#booth .sheet{max-height:min(var(--h) - 68px,580px)}
   #quiz-icon:not(.small):not(.photo){height:min(104px,var(--h)*.15)}
 }
 @media (prefers-reduced-motion:reduce){#quiz #quiz-icon,.shake{animation:none}.cursor{animation:none}.started #panel,.started.read #extra{transition:none}}
+/* máy hẹp không đủ chỗ cho cả hai nút; trong khung viết đã có dòng nói rõ là ẩn danh */
+@media (max-width:430px){#write em{display:none}#write{justify-content:center}}

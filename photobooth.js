@@ -1,0 +1,239 @@
+// Photobooth Giáng sinh: chụp 4 tấm, đội mũ theo mặt, ghép thành dải ảnh. Mọi thứ chạy ngay trên máy, không gửi ảnh đi đâu.
+window.Photobooth = (() => {
+  const $ = id => document.getElementById(id), H = window.Hinh;
+  const modal = $('booth'), video = $('booth-video'), say = $('booth-status'), out = $('booth-out');
+  const MAX = 4, PW = 880, PH = 660, sleep = ms => new Promise(r => setTimeout(r, ms));
+  const phone = matchMedia('(pointer:coarse)');
+  let shots = [], stream = null, run = 0, drawn = 0, file = null, frame = 'do', hat = 'noel', noHat = false;
+
+  // ---------- Tìm khuôn mặt (thư viện MediaPipe, chỉ tải khi mở photobooth) ----------
+  const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
+  const MODEL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
+  let finder = null;
+  const loadFinder = () => finder || (finder = (async () => {
+    const { FaceDetector, FilesetResolver } = await import(`${LIB}/vision_bundle.mjs`);
+    // chạy bằng CPU: bản GPU từng cho kết quả sai trên iPhone
+    return FaceDetector.createFromOptions(await FilesetResolver.forVisionTasks(`${LIB}/wasm`),
+      { baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' }, runningMode: 'IMAGE', minDetectionConfidence: .5 });
+  })().catch(e => { finder = null; throw e; })); // mất mạng thì lần sau thử lại
+  async function findFaces(shot) {
+    const ai = await Promise.race([loadFinder(), sleep(25000).then(() => { throw new Error('timeout'); })]);
+    const { width: w, height: h } = shot.src;
+    shot.faces = ai.detect(shot.src).detections.map(d => {
+      const [a, b] = d.keypoints.slice(0, 2).sort((p, q) => p.x - q.x), nose = d.keypoints[2];
+      return { x: (a.x + b.x) / 2 * w, y: (a.y + b.y) / 2 * h, tilt: Math.atan2((b.y - a.y) * h, (b.x - a.x) * w), size: d.boundingBox.width, nx: nose.x * w, ny: nose.y * h };
+    });
+    // ảnh chọn từ máy thường là ảnh dọc: cắt sao cho mắt nằm hơi dưới giữa để còn chỗ cho mũ
+    if (shot.free && shot.faces.length) {
+      const mid = k => shot.faces.reduce((s, f) => s + f[k], 0) / shot.faces.length;
+      place(shot, mid('x') - shot.cw / 2, mid('y') - shot.ch * .56);
+    }
+  }
+  function place(s, x, y) {
+    s.cx = Math.max(0, Math.min(s.src.width - s.cw, x)); s.cy = Math.max(0, Math.min(s.src.height - s.ch, y));
+  }
+  function makeShot(img, w, h, free) {
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    if (free) { // giữ cả ảnh, chọn vùng cắt sau
+      const k = Math.min(1, 1600 / Math.max(w, h));
+      c.width = Math.round(w * k); c.height = Math.round(h * k);
+      g.drawImage(img, 0, 0, c.width, c.height);
+    } else { // khung camera: cắt đúng phần đang thấy, lật như soi gương
+      const k = Math.max(PW / w, PH / h);
+      c.width = PW; c.height = PH;
+      g.translate(PW, 0); g.scale(-1, 1);
+      g.drawImage(img, (PW - w * k) / 2, (PH - h * k) / 2, w * k, h * k);
+    }
+    const cw = Math.min(c.width, c.height * PW / PH), s = { src: c, free, faces: null, cw, ch: cw * PH / PW };
+    place(s, (c.width - s.cw) / 2, (c.height - s.ch) * .3);
+    return s;
+  }
+
+  // ---------- Camera ----------
+  function stopCam() {
+    run++;
+    if (stream) for (const k of stream.getTracks()) k.stop();
+    stream = null; video.srcObject = null;
+    $('booth-count').textContent = ''; $('booth-dots').textContent = '';
+  }
+  function blocked(e) {
+    $('booth-cam').classList.remove('live'); $('booth-shoot').hidden = true; $('booth-retry').hidden = false;
+    const why = e && e.name === 'NotFoundError' ? 'Máy này không có camera.' : e && e.name === 'NotReadableError' ? 'Camera đang được ứng dụng khác dùng.' : 'Chưa mở được camera.';
+    $('booth-note').textContent = '🙈 ' + why;
+    say.textContent = e && e.name === 'NotFoundError' ? 'Bạn bấm Chọn ảnh nhé.'
+      : 'Đang mở trong Zalo hay Messenger? Bấm nút ⋯ rồi chọn mở bằng Chrome hoặc Safari. Hoặc dùng nút bên dưới để thêm ảnh.';
+  }
+  async function camera() {
+    stopCam();
+    const me = run;
+    $('booth-cam').hidden = false; $('booth-done').hidden = true; $('booth-more').hidden = false;
+    $('booth-cam').classList.remove('live'); $('booth-shoot').hidden = false; $('booth-shoot').disabled = true; $('booth-retry').hidden = true;
+    $('booth-note').textContent = '📷 Đang mở camera...'; say.textContent = 'Nếu máy hỏi quyền camera, bạn bấm Cho phép nhé.';
+    // có trình duyệt trong app chat không trả lời luôn, nên chờ lâu thì cũng chỉ cách khác
+    const slow = setTimeout(() => { if (me === run) blocked(); }, 15000);
+    try {
+      const got = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } } });
+      if (me !== run) { for (const k of got.getTracks()) k.stop(); return; }
+      stream = got; video.srcObject = got;
+      await video.play();
+      if (me !== run) return;
+      $('booth-cam').classList.add('live'); $('booth-note').textContent = '';
+      $('booth-shoot').hidden = false; $('booth-shoot').disabled = false; $('booth-retry').hidden = true;
+      say.textContent = 'Chừa chút chỗ trên đầu để đội mũ nha.';
+    } catch (e) { if (me === run) blocked(e); } finally { clearTimeout(slow); }
+  }
+  async function shoot() {
+    if (!stream || $('booth-shoot').disabled) return;
+    const me = run, count = $('booth-count'), cam = $('booth-cam'), got = [];
+    $('booth-shoot').disabled = true; $('booth-more').hidden = true; say.textContent = '';
+    for (let i = 0; i < MAX; i++) {
+      $('booth-dots').textContent = `${i + 1}/${MAX}`;
+      for (let n = 3; n; n--) { count.textContent = n; await sleep(i ? 750 : 900); if (me !== run) return; }
+      count.textContent = '';
+      got.push(makeShot(video, video.videoWidth, video.videoHeight, false));
+      cam.classList.remove('flash'); void cam.offsetWidth; cam.classList.add('flash');
+      await sleep(550); if (me !== run) return;
+    }
+    shots = got; stopCam(); result();
+  }
+
+  // ---------- Ảnh chọn từ máy ----------
+  async function add(input) {
+    const files = [...input.files].slice(0, MAX - shots.length), me = run;
+    input.value = '';
+    if (!files.length) return;
+    let bad = 0;
+    const got = [];
+    for (const f of files) {
+      const url = URL.createObjectURL(f), img = new Image();
+      try { img.src = url; await img.decode(); got.push(makeShot(img, img.naturalWidth, img.naturalHeight, true)); } catch { bad++; }
+      URL.revokeObjectURL(url);
+    }
+    if (!modal.open || me !== run) return;
+    if (!got.length) { say.textContent = 'Không đọc được ảnh này, bạn thử ảnh khác nhé.'; return; }
+    shots.push(...got); stopCam(); result(bad);
+  }
+
+  // ---------- Ghép dải ảnh ----------
+  const FRAMES = {
+    do: { bg: '#b3131f', dot: '#d8303b', line: '#fff0b8', text: '#fff0b8', sub: '#ffd9c9' },
+    dem: { bg: '#071c33', dot: '#cfeaff', line: '#9be3ff', text: '#9be3ff', sub: '#e6f9ff' },
+    keo: { bg: '#fffaf5', dot: '#f3d9cf', line: '#e8262f', text: '#e8262f', sub: '#1d857f', candy: true },
+  };
+  const sprite = (g, s, x, y, h) => g.drawImage(s.img, x, y, h * s.w / s.h, h);
+  function pixelText(g, str, cx, y, k) {
+    let x = cx - ([...str].reduce((s, c) => s + (c === ' ' ? 4 : 6), 0) - 1) * k / 2;
+    for (const c of str) {
+      if (c !== ' ') H.FONT[c].forEach((r, j) => [...r].forEach((p, i) => { if (p === 'X') g.fillRect(x + i * k, y + j * k, k, k); }));
+      x += (c === ' ' ? 4 : 6) * k;
+    }
+  }
+  function wear(g, f, k) {
+    const s = hat === 'noel' ? H.mu : H.sung, w = f.size * (hat === 'noel' ? 1.5 : 1.45), u = w / s.w;
+    g.save(); g.scale(k, k);
+    if (hat === 'sung') { const r = f.size * .13, n = H.mui; g.drawImage(n.img, f.nx - r, f.ny - r, r * 2, r * 2); }
+    g.translate(f.x, f.y); g.rotate(f.tilt);
+    // vành mũ nằm ngang trán, cao hơn mắt một đoạn theo cỡ mặt
+    g.drawImage(s.img, -s.ax * u, -f.size * (hat === 'noel' ? .38 : .5) - s.ay * u, w, s.h * u);
+    g.restore();
+  }
+  function strip() {
+    const F = FRAMES[frame], W = 1000, M = (W - PW) / 2, TOP = 96, GAP = 46, n = shots.length;
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = W; c.height = TOP + n * PH + (n - 1) * GAP + 290;
+    g.fillStyle = F.bg; g.fillRect(0, 0, W, c.height);
+    // chấm tuyết rải đều nhưng không đều tăm tắp
+    g.fillStyle = F.dot;
+    for (let i = 0; i < c.height / 9; i++) { const a = Math.sin(i * 12.9898) * 43758.5453, r = a - Math.floor(a), z = 5 + i % 3 * 3; g.fillRect(r * W, i * 9, z, z); }
+    if (F.candy) {
+      g.save(); g.beginPath(); g.rect(0, 0, 26, c.height); g.rect(W - 26, 0, 26, c.height); g.clip();
+      g.strokeStyle = F.line; g.lineWidth = 24;
+      g.beginPath(); for (let y = -W; y < c.height + W; y += 68) { g.moveTo(-20, y + 46); g.lineTo(46, y - 20); g.moveTo(W - 46, y - 20); g.lineTo(W + 20, y + 46); } g.stroke(); g.restore();
+    }
+    // dây đèn phía trên
+    g.strokeStyle = frame === 'keo' ? '#1d857f' : '#0b3b36'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 14);
+    for (let i = 0; i < 5; i++) g.quadraticCurveTo(i * 200 + 100, 78, i * 200 + 200, 14);
+    g.stroke();
+    ['#ffd76a', '#9be3ff', '#ff7fa3', '#35b5ab', '#ffd76a', '#ff9a86', '#9be3ff', '#ffd76a', '#ff7fa3', '#35b5ab'].forEach((col, i) => { g.fillStyle = col; g.fillRect(i * 100 + 38, 46, 24, 32); g.fillStyle = '#ffffffaa'; g.fillRect(i * 100 + 42, 50, 7, 10); });
+    const pals = [H.banana, H.hatcat, H.clapA, H.bearUp];
+    shots.forEach((s, i) => {
+      const y = TOP + i * (PH + GAP), k = PW / s.cw;
+      g.fillStyle = F.line; g.fillRect(M - 9, y - 9, PW + 18, PH + 18);
+      g.save(); g.beginPath(); g.rect(M, y, PW, PH); g.clip();
+      g.drawImage(s.src, s.cx, s.cy, s.cw, s.ch, M, y, PW, PH);
+      if (hat !== 'khong') { g.translate(M - s.cx * k, y - s.cy * k); g.imageSmoothingEnabled = false; for (const f of s.faces || []) wear(g, f, k); }
+      g.restore();
+      const p = pals[i], h = 168, w = h * p.w / p.h, x = i % 2 ? 14 : W - 14 - w;
+      sprite(g, p, x, y + PH - h + 26, h);
+    });
+    const y = c.height - 218;
+    g.fillStyle = F.text; pixelText(g, 'MERRY XMAS', W / 2, y, 11);
+    const d = new Date(), date = [d.getDate(), d.getMonth() + 1, d.getFullYear()].map(v => String(v).padStart(2, '0')).join('.');
+    g.fillStyle = F.sub; g.font = '600 40px ui-monospace,Menlo,Consolas,"Roboto Mono",monospace'; g.textAlign = 'center'; g.fillText(date, W / 2 - 26, y + 146);
+    sprite(g, H.heart, W / 2 + g.measureText(date).width / 2 - 8, y + 112, 38);
+    sprite(g, H.giftRed, 60, y + 70, 110); sprite(g, H.giftTeal, W - 170, y + 74, 104);
+    return c;
+  }
+  async function draw() {
+    const me = ++drawn, url = strip().toDataURL('image/jpeg', .9);
+    out.src = url;
+    file = null; $('booth-save').disabled = true;
+    // làm sẵn file để lúc bấm Lưu mở được bảng chia sẻ ngay
+    const bytes = Uint8Array.from(atob(url.split(',')[1]), ch => ch.charCodeAt(0));
+    if (me !== drawn) return;
+    file = new File([bytes], 'merry-xmas.jpg', { type: 'image/jpeg' });
+    $('booth-save').disabled = false;
+  }
+  function tell() {
+    const miss = shots.map((s, i) => s.faces && !s.faces.length ? i + 1 : 0).filter(Boolean);
+    say.textContent = hat === 'khong' ? '' : noHat ? 'Chưa tải được mũ, nhưng ảnh vẫn lưu được.'
+      : shots.some(s => !s.faces) ? '🎅 Đang đội mũ...'
+      : miss.length ? `Không thấy mặt ở tấm ${miss.join(', ')} nên chưa đội mũ được.` : '';
+  }
+  async function result(bad) {
+    const me = run, mine = shots;
+    noHat = false;
+    $('booth-cam').hidden = true; $('booth-done').hidden = false;
+    $('booth-more').hidden = !shots[0].free || shots.length >= MAX;
+    draw(); tell();
+    try {
+      for (const s of mine.slice()) if (!s.faces) { await findFaces(s); if (me !== run || mine !== shots) return; }
+    } catch { if (me !== run || mine !== shots) return; noHat = true; }
+    draw(); tell();
+    if (bad) say.textContent = `${bad} ảnh không đọc được nên mình bỏ qua. ${say.textContent}`;
+  }
+  async function save() {
+    if (!file) return;
+    const data = { files: [file] };
+    if (phone.matches && navigator.canShare && navigator.canShare(data)) {
+      try { await navigator.share(data); return; } catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return; }
+    }
+    const a = document.createElement('a'), url = URL.createObjectURL(file);
+    a.href = url; a.download = file.name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    say.textContent = phone.matches ? 'Nếu không thấy ảnh tải về, bạn nhấn giữ vào ảnh để lưu nhé.' : 'Ảnh đang được tải về máy.';
+  }
+
+  const choices = (id, pickOne) => $(id).addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    for (const o of $(id).querySelectorAll('button')) o.setAttribute('aria-pressed', o === b);
+    pickOne(b.value); draw(); tell();
+  });
+  choices('booth-hats', v => { hat = v; });
+  choices('booth-frames', v => { frame = v; });
+  $('booth-shoot').addEventListener('click', shoot);
+  $('booth-retry').addEventListener('click', camera);
+  $('booth-save').addEventListener('click', save);
+  $('booth-again').addEventListener('click', () => { shots = []; camera(); });
+  for (const id of ['booth-snap', 'booth-files']) $(id).addEventListener('change', e => add(e.target));
+  modal.addEventListener('close', stopCam);
+
+  return {
+    // Mở lại mà còn dải ảnh vừa chụp thì hiện lại dải ảnh đó
+    open() {
+      loadFinder().catch(() => {});
+      if (shots.length) result(); else camera();
+    },
+  };
+})();

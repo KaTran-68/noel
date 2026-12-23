@@ -491,6 +491,8 @@
     last = now;
     if (!calm) clock += dt;
     if (started) t = calm ? T.end : t + dt;
+    // trang vừa mở có thể chưa có kích thước: bỏ qua khung hình này, đừng để vòng lặp chết
+    if (!sky.width || !sky.height) return requestAnimationFrame(frame);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(sky, 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -578,8 +580,8 @@
     dialog.showModal();
   });
   // Khung đang mở che hết phần còn lại của trang, nên nút đổi bài được dời vào chính khung đó để luôn bấm được
-  const dock = () => (['hint', 'quiz', 'mail'].map($).find(d => d.open) || document.body).append($('pick'));
-  for (const id of ['hint', 'quiz', 'mail']) $(id).addEventListener('close', dock);
+  const dock = () => (['hint', 'quiz', 'mail', 'booth'].map($).find(d => d.open) || document.body).append($('pick'));
+  for (const id of ['hint', 'quiz', 'mail', 'booth']) $(id).addEventListener('close', dock);
   for (const d of document.querySelectorAll('dialog')) {
     d.querySelector('.close').addEventListener('click', () => d.close());
     d.addEventListener('click', e => { if (e.target === d) d.close(); });
@@ -712,6 +714,8 @@
       modal.showModal(); dock(); show(solved ? at + 1 : at); };
     modal.addEventListener('close', () => { clear(); clearInterval(clap); });
   })();
+
+  $('booth-open').addEventListener('click', () => { $('booth').showModal(); dock(); window.Photobooth.open(); });
 
   // ---------- Gửi lời chúc ẩn danh vào Google Form ----------
   const box = window.THIEP.hopThu, wish = $('wish'), send = $('send'), status = $('mail-status');

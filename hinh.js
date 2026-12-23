@@ -18,6 +18,14 @@ window.Hinh = (() => {
     return out;
   }
 
+  function outline(g) {
+    const filled = g.map(r => r.map(c => c !== '.'));
+    g.forEach((r, y) => r.forEach((c, x) => {
+      if (c === '.' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => filled[y + j] && filled[y + j][x + i])) r[x] = 'o';
+    }));
+    return g;
+  }
+
   const bunny = () => mirror([
     '..ooo....', '.owwwo...', '.owpwo...', '.owpwo...', '.owpwwo..', '..owpwo..', '..owpwooo', '..owwwwww',
     '.owwwwwww', 'owwwwwwww', 'owwwwwwww', 'owwkkwwww', 'owwkkwwwp', 'owppwwwww', '.owwwwwww', '..ooowwww',
@@ -107,11 +115,7 @@ window.Hinh = (() => {
     put(10, 8, '.rrrwwwww..', 'rrrrrwwwrr.', 'rrrrrrrrrrt', 'bbbbbyybb.t', 'rrrrrrrr...', 'wwwwwwww...');
     put(14, 13, 'rrr..', '.rrr.', '..bbb', '..bbbb');
     // viền tối quanh hình cho nổi trên nền sao
-    const filled = g.map(r => r.map(c => c !== '.'));
-    g.forEach((r, y) => r.forEach((c, x) => {
-      if (c === '.' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => filled[y + j] && filled[y + j][x + i])) r[x] = 'o';
-    }));
-    return g;
+    return outline(g);
   }
 
   function gift(w, h, body, dark, ribbon) {
@@ -127,6 +131,13 @@ window.Hinh = (() => {
     stamp(top, ['yyy.yyy', 'y.yyy.y', '.yyyyy.'], mid - 3, 0);
     return [...top, ...g];
   }
+
+  // Đồ đội trong photobooth; ax, ay là điểm giữa vành, đặt lên trán
+  const frameOf = rows => outline(pad([...grid(rows), Array(rows[0].length).fill('.')], 1, 1, 1));
+  const santa = frameOf(['.......rrrr.......', '.....rrrrrrrr.....', '....rrrrrrrrrr....', '...rrrrrrrrrrRr...', '...rrrrrrrrRRrRww.', '..rrrrrrrrrRR.wwww', '..rrrrrrrrrrRRwwww', '..rrrrrrrrrrrR.ww.', '..rrrrrrrrrrrRR...', '.wwwwwwwwwwwwwww..', 'wwwwwwwwwwwwwwwww.', 'wwwwwwwwwwwwwwiii.', '.iwwwiwwwwiwwiii..']);
+  const antler = frameOf(mirror(['dd...dd.....', 'dd...dd.....', '.dd..dd..dd.', '.ddd.dd.ddd.', '..ddddddd...', '....ddddd...', '......ddd...', '.......ddd..', '......rrrrrr', '....rrrr....'], false).map(r => r.join('')));
+  const nose = mirror(['..rr', '.rrr', 'rwrr', 'rrrr', 'rrrr', 'rrrr', '.RRr', '..RR'], false);
+  stamp(nose, ['rrrr'], 4, 2);
 
   const heart = grid(['.gg.gg.', 'gHhghhg', 'ghhhhhg', 'ghhhhhg', '.ghhhg.', '..ghg..', '...g...']);
 
@@ -154,5 +165,6 @@ window.Hinh = (() => {
     giftRed: bake(gift(15, 12, 'r', 'R', 'Y')), giftGold: bake(gift(9, 8, 'y', 'r', 'r')), giftTeal: bake(gift(12, 10, 't', 'T', 'Y')),
     riderA: bake(rider(true)), riderB: bake(rider(false)),
     heart: bake(heart),
+    mu: { ...bake(santa), ax: 9.5, ay: 13 }, sung: { ...bake(antler), ax: 13, ay: 10 }, mui: bake(nose),
   };
 })();
