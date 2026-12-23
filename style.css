@@ -106,7 +106,7 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 #booth .body{grid-auto-rows:max-content}
 #booth-open{border-left:1px solid #1f5566!important}
 #booth-cam{display:grid;gap:12px;justify-items:center}
-#booth-view{position:relative;width:min(100%,(var(--h) - 330px)*1.333);min-width:200px;aspect-ratio:4/3;overflow:hidden;border-radius:10px;background:#04161e}
+#booth-view{position:relative;width:min(100%,(var(--h) - 380px)*1.333);min-width:200px;aspect-ratio:4/3;overflow:hidden;border-radius:10px;background:#04161e}
 #booth-view video{display:block;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);visibility:hidden}
 .live #booth-view video{visibility:visible}
 #booth-note{position:absolute;inset:0;display:grid;place-content:center;padding:12px;text-align:center;font-size:14px}
@@ -116,16 +116,22 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 .flash #booth-view::after{animation:flash .5s ease-out}
 @keyframes flash{from{opacity:.95}}
 #booth-cam .main{width:100%}
+#booth-tip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 6px;width:100%;font-size:13px;color:#ffe9b0}
+#booth-tip .plain{border-radius:22px;padding:0 10px;gap:4px;font-size:13px;white-space:nowrap}
+@media (pointer:fine){#booth-tip{display:none}}
 #booth-done{display:grid;grid-template-columns:fit-content(56%) minmax(0,1fr);gap:14px;align-items:start}
 #booth-out{display:block;max-width:100%;height:auto;max-height:min(var(--h) - 230px,410px);border-radius:4px;-webkit-touch-callout:default}
 #booth-tools,.chips{display:grid;gap:8px}
-#booth-tools{gap:14px}
+#booth-tools{gap:12px}
 .chips button,.plain{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 10px;border:1px solid #2a5a69;border-radius:8px;background:none;color:#dbe9ea;font:inherit;font-size:13.5px;cursor:pointer}
 .chips button:hover,.plain:hover{background:#123c4b}
 .chips [aria-pressed=true]{background:#184c5e;border-color:#9be3ff;color:#fff}
 .chips i{width:22px;height:22px;border-radius:5px;border:1px solid #ffffff66}
-#booth-frames{grid-template-columns:repeat(3,1fr)}
-#booth-frames button{padding:0}
+.chips{grid-template-columns:repeat(3,1fr)}
+#booth-nen{grid-template-columns:repeat(4,1fr)}
+.chips small{grid-column:1/-1;margin-bottom:-3px;font-size:12px;color:#a9c6cc}
+.chips button{padding:0;font-size:19px}
+@media (max-width:430px){#booth-nen{grid-template-columns:repeat(2,1fr)}}
 #booth-status{min-height:1.5em;font-size:13.5px;line-height:1.5;text-align:center;color:#ffe9b0}
 #booth-more{display:flex;gap:8px}
 #booth-more .plain{position:relative;flex:1;text-align:center;color:#dbe9ea}

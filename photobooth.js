@@ -4,20 +4,48 @@ window.Photobooth = (() => {
   const modal = $('booth'), video = $('booth-video'), say = $('booth-status'), out = $('booth-out');
   const MAX = 4, PW = 880, PH = 660, sleep = ms => new Promise(r => setTimeout(r, ms));
   const phone = matchMedia('(pointer:coarse)');
-  let shots = [], stream = null, run = 0, drawn = 0, file = null, frame = 'do', hat = 'noel', noHat = false;
+  let shots = [], stream = null, run = 0, drawn = 0, file = null, frame = 'do', hat = 'noel', noHat = false, nen = 'that', noNen = false;
 
   // ---------- Tìm khuôn mặt (thư viện MediaPipe, chỉ tải khi mở photobooth) ----------
   const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
   const MODEL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
-  let finder = null;
-  const loadFinder = () => finder || (finder = (async () => {
-    const { FaceDetector, FilesetResolver } = await import(`${LIB}/vision_bundle.mjs`);
-    // chạy bằng CPU: bản GPU từng cho kết quả sai trên iPhone
-    return FaceDetector.createFromOptions(await FilesetResolver.forVisionTasks(`${LIB}/wasm`),
-      { baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' }, runningMode: 'IMAGE', minDetectionConfidence: .5 });
-  })().catch(e => { finder = null; throw e; })); // mất mạng thì lần sau thử lại
+  const CUTTER = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite';
+  // tải một lần; mất mạng thì lần sau thử lại
+  const lazy = make => { let p = null; return () => p || (p = make().catch(e => { p = null; throw e; })); };
+  const soon = p => Promise.race([p, sleep(25000).then(() => { throw new Error('timeout'); })]);
+  const loadLib = lazy(async () => {
+    const lib = await import(`${LIB}/vision_bundle.mjs`);
+    return { lib, wasm: await lib.FilesetResolver.forVisionTasks(`${LIB}/wasm`) };
+  });
+  // chạy bằng CPU: bản GPU từng cho kết quả sai trên iPhone
+  const tool = (name, modelAssetPath, more) => lazy(async () => {
+    const { lib, wasm } = await loadLib();
+    return lib[name].createFromOptions(wasm, { baseOptions: { modelAssetPath, delegate: 'CPU' }, runningMode: 'IMAGE', ...more });
+  });
+  const loadFinder = tool('FaceDetector', MODEL, { minDetectionConfidence: .5 });
+  const loadCutter = tool('ImageSegmenter', CUTTER, { outputConfidenceMasks: true, outputCategoryMask: false });
+  // Tách người khỏi nền trong đúng vùng ảnh sẽ in
+  async function cutOut(shot) {
+    const ai = await soon(loadCutter()), c = document.createElement('canvas');
+    c.width = PW; c.height = PH;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(shot.src, shot.cx, shot.cy, shot.cw, shot.ch, 0, 0, PW, PH);
+    const res = ai.segment(c), m = res.confidenceMasks[res.confidenceMasks.length - 1], a = m.getAsFloat32Array(), mw = m.width, mh = m.height;
+    const px = g.getImageData(0, 0, PW, PH), k = PW / shot.cw;
+    // vùng đầu quanh mỗi khuôn mặt luôn được giữ, kẻo tóc đen lẫn vào nền tối rồi mất
+    const heads = (shot.faces || []).map(f => { const c = Math.cos(f.tilt), s = Math.sin(f.tilt), r = f.size * k; return { x: (f.x - shot.cx) * k + s * r * .08, y: (f.y - shot.cy) * k - c * r * .08, c, s, r }; });
+    for (let y = 0, i = 0; y < PH; y++) for (let x = 0; x < PW; x++, i++) {
+      let v = Math.max(0, Math.min(1, (a[Math.floor(y * mh / PH) * mw + Math.floor(x * mw / PW)] - .35) / .45));
+      if (v < 1) for (const h of heads) {
+        const dx = x - h.x, dy = y - h.y, e = Math.hypot((dx * h.c + dy * h.s) / (h.r * .5), (dy * h.c - dx * h.s) / (h.r * .64));
+        if (e < 1) v = Math.max(v, Math.min(1, (1 - e) / .12));
+      }
+      px.data[i * 4 + 3] = v * v * (3 - 2 * v) * 255;
+    }
+    res.close(); g.putImageData(px, 0, 0); shot.cut = c;
+  }
   async function findFaces(shot) {
-    const ai = await Promise.race([loadFinder(), sleep(25000).then(() => { throw new Error('timeout'); })]);
+    const ai = await soon(loadFinder());
     const { width: w, height: h } = shot.src;
     shot.faces = ai.detect(shot.src).detections.map(d => {
       const [a, b] = d.keypoints.slice(0, 2).sort((p, q) => p.x - q.x), nose = d.keypoints[2];
@@ -129,7 +157,7 @@ window.Photobooth = (() => {
     }
   }
   function wear(g, f, k) {
-    const s = hat === 'noel' ? H.mu : H.sung, w = f.size * (hat === 'noel' ? 1.5 : 1.45), u = w / s.w;
+    const s = hat === 'noel' ? H.mu : H.sung, w = f.size * (hat === 'noel' ? 1.5 : 1.85), u = w / s.w;
     g.save(); g.scale(k, k);
     if (hat === 'sung') { const r = f.size * .13, n = H.mui; g.drawImage(n.img, f.nx - r, f.ny - r, r * 2, r * 2); }
     g.translate(f.x, f.y); g.rotate(f.tilt);
@@ -160,7 +188,10 @@ window.Photobooth = (() => {
       const y = TOP + i * (PH + GAP), k = PW / s.cw;
       g.fillStyle = F.line; g.fillRect(M - 9, y - 9, PW + 18, PH + 18);
       g.save(); g.beginPath(); g.rect(M, y, PW, PH); g.clip();
-      g.drawImage(s.src, s.cx, s.cy, s.cw, s.ch, M, y, PW, PH);
+      if (nen !== 'that' && s.cut) {
+        g.imageSmoothingEnabled = false; g.drawImage(window.CanhNen(nen), M, y, PW, PH); g.imageSmoothingEnabled = true;
+        g.drawImage(s.cut, M, y);
+      } else g.drawImage(s.src, s.cx, s.cy, s.cw, s.ch, M, y, PW, PH);
       if (hat !== 'khong') { g.translate(M - s.cx * k, y - s.cy * k); g.imageSmoothingEnabled = false; for (const f of s.faces || []) wear(g, f, k); }
       g.restore();
       const p = pals[i], h = 168, w = h * p.w / p.h, x = i % 2 ? 14 : W - 14 - w;
@@ -186,21 +217,39 @@ window.Photobooth = (() => {
   }
   function tell() {
     const miss = shots.map((s, i) => s.faces && !s.faces.length ? i + 1 : 0).filter(Boolean);
-    say.textContent = hat === 'khong' ? '' : noHat ? 'Chưa tải được mũ, nhưng ảnh vẫn lưu được.'
+    say.textContent = nen !== 'that' && noNen ? 'Chưa đổi được nền, bạn kiểm tra mạng rồi chọn lại nhé.'
+      : nen !== 'that' && shots.some(s => !s.cut) ? '🎄 Đang đổi nền...'
+      : hat === 'khong' ? '' : noHat ? 'Chưa tải được mũ, nhưng ảnh vẫn lưu được.'
       : shots.some(s => !s.faces) ? '🎅 Đang đội mũ...'
       : miss.length ? `Không thấy mặt ở tấm ${miss.join(', ')} nên chưa đội mũ được.` : '';
+    if (nen !== 'that' && !say.textContent) say.textContent = 'Mẹo: đứng trước tường trơn thì tách nền đẹp hơn.';
   }
   async function result(bad) {
-    const me = run, mine = shots;
-    noHat = false;
+    const me = run, mine = shots, gone = () => me !== run || mine !== shots;
+    noHat = noNen = false;
     $('booth-cam').hidden = true; $('booth-done').hidden = false;
     $('booth-more').hidden = !shots[0].free || shots.length >= MAX;
     draw(); tell();
     try {
-      for (const s of mine.slice()) if (!s.faces) { await findFaces(s); if (me !== run || mine !== shots) return; }
-    } catch { if (me !== run || mine !== shots) return; noHat = true; }
+      for (const s of mine.slice()) if (!s.faces) { await findFaces(s); if (gone()) return; }
+    } catch { if (gone()) return; noHat = true; }
     draw(); tell();
+    if (nen !== 'that') await swap();
+    if (gone()) return;
     if (bad) say.textContent = `${bad} ảnh không đọc được nên mình bỏ qua. ${say.textContent}`;
+  }
+  // Đổi nền: chỉ tách người khi có người chọn nền khác, tách xong giữ lại để đổi qua lại cho nhanh
+  let swapping = null;
+  const ready = () => shots.length && (noHat || shots.every(s => s.faces));
+  function swap() {
+    const me = run, mine = shots;
+    noNen = false; tell();
+    return swapping || (swapping = (async () => {
+      try {
+        for (const s of mine.slice()) if (!s.cut) { await sleep(30); if (me !== run || mine !== shots) return; await cutOut(s); }
+      } catch { noNen = true; }
+      if (me === run && mine === shots) { await draw(); tell(); }
+    })().finally(() => { swapping = null; if (mine !== shots && nen !== 'that' && ready()) swap(); }));
   }
   async function save() {
     if (!file) return;
@@ -222,6 +271,7 @@ window.Photobooth = (() => {
   });
   choices('booth-hats', v => { hat = v; });
   choices('booth-frames', v => { frame = v; });
+  choices('booth-nen', v => { nen = v; if (v !== 'that' && ready() && shots.some(s => !s.cut)) swap(); });
   $('booth-shoot').addEventListener('click', shoot);
   $('booth-retry').addEventListener('click', camera);
   $('booth-save').addEventListener('click', save);

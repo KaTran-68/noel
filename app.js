@@ -539,20 +539,20 @@
   });
 
   // ---------- Copy link để mở trên máy tính ----------
-  let copied = 0;
-  $('copy').addEventListener('click', async () => {
-    const b = $('copy'), link = location.origin + location.pathname;
+  for (const b of [$('copy'), $('booth-lap')]) { let copied = 0; b.addEventListener('click', async () => {
+    const link = location.origin + location.pathname;
     let ok = true;
     try { await navigator.clipboard.writeText(link); } catch {
       // trình duyệt trong app chat hay chặn cách trên, thử cách cũ
       const box = document.createElement('textarea');
       box.value = link; box.readOnly = true; box.style.cssText = 'position:fixed;top:0;opacity:0';
-      document.body.append(box); box.select(); box.setSelectionRange(0, link.length);
+      // để cạnh nút: khi có khung đang mở, phần ngoài khung không chọn chữ được
+      b.parentElement.append(box); box.select(); box.setSelectionRange(0, link.length);
       ok = document.execCommand('copy'); box.remove(); b.focus({ preventScroll: true });
     }
     b.textContent = ok ? '✅ Đã copy link' : link.replace(/^https?:\/\/|\/$/g, '');
     clearTimeout(copied); copied = setTimeout(() => { b.textContent = '💻 Xem ở lap'; }, ok ? 2500 : 15000);
-  });
+  }); }
 
   // ---------- Bảng chọn bài hát ----------
   const dialog = $('songs'), list = $('list');
