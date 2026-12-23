@@ -707,10 +707,9 @@
     });
     $('hint-open').addEventListener('click', () => { $('hint-text').textContent = quiz[at].goiY; $('hint').showModal(); dock(); });
     $('hint').addEventListener('close', () => { if (!touch.matches) input.focus(); });
-    const go = () => at + 1 < quiz.length ? show(at + 1) : modal.close();
-    next.addEventListener('click', go);
-    // bỏ qua câu cuối thì vẫn được mở quà
-    skip.addEventListener('click', () => { if (at + 1 === quiz.length) { locked = false; label(); } go(); });
+    next.addEventListener('click', () => at + 1 < quiz.length ? show(at + 1) : modal.close());
+    // bỏ qua thì hiện luôn đáp án y như khi trả lời đúng
+    skip.addEventListener('click', () => { pick.hidden = true; win(quiz[at].dap); });
     // Lỡ đóng giữa chừng thì mở lại ở câu đang dở
     openQuiz = () => {
       for (const q of quiz) if (q.anh) new Image().src = q.anh;
