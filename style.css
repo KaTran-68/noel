@@ -136,8 +136,17 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 #booth-redo svg{padding:6px;border:1px solid #ffffff90;border-radius:50%;background:#04161ee0;stroke-width:2.6}
 #booth-redo button:hover svg{background:#184c5e}
 #booth-keep{width:100%}
-#booth-mau button{overflow:hidden;border-width:2px;height:46px}
-#booth-mau canvas{width:100%;height:100%;object-fit:cover}
+#booth-mau button{font-size:13px}
+/* tuỳ chọn dài hơn màn hình thì nút Lưu vẫn dính ở dưới cho dễ thấy */
+#booth-save{position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 6px #061c26}
+.body{scrollbar-width:thin;scrollbar-color:#2a5a69 transparent}
+/* màn hình rộng: khung rộng ra, mỗi mục nằm gọn một hai hàng nên không phải cuộn */
+@media (min-width:1000px) and (min-height:480px){
+  #booth{width:700px}
+  #booth-hats{grid-template-columns:repeat(6,1fr)}
+  #booth-tools{grid-template-columns:2fr 1fr}
+  #booth-tools .chips{grid-column:1/-1}
+}
 #booth-tools,.chips{display:grid;gap:8px}
 #booth-tools{gap:12px}
 .chips button,.plain{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 10px;border:1px solid #2a5a69;border-radius:8px;background:none;color:#dbe9ea;font:inherit;font-size:13.5px;cursor:pointer}
@@ -148,7 +157,7 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 #booth-nen{grid-template-columns:repeat(4,1fr)}
 .chips small{grid-column:1/-1;margin-bottom:-3px;font-size:12px;color:#a9c6cc}
 .chips button{padding:0;font-size:19px}
-@media (max-width:430px){#booth-nen{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:430px){#booth-nen,#booth-mau{grid-template-columns:repeat(2,1fr)}#booth-mau button{font-size:12px;min-height:40px}}
 #booth-status{min-height:1.5em;font-size:13.5px;line-height:1.5;text-align:center;color:#ffe9b0}
 #booth-more{display:flex;gap:8px}
 #booth-more .plain{position:relative;flex:1;text-align:center;color:#dbe9ea}

@@ -4,7 +4,9 @@ window.Photobooth = (() => {
   const modal = $('booth'), video = $('booth-video'), say = $('booth-status'), out = $('booth-out');
   const MAX = 4, PW = 880, PH = 660, sleep = ms => new Promise(r => setTimeout(r, ms));
   const phone = matchMedia('(pointer:coarse)');
-  let shots = [], stream = null, run = 0, drawn = 0, file = null, frame = 'do', hat = 'noel', noHat = false, nen = 'that', noNen = false, redo = -1, mau = 'goc', thumbed = null;
+  // iPhone, iPad (iPad tự nhận là máy Mac nhưng có cảm ứng)
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  let shots = [], stream = null, run = 0, drawn = 0, file = null, frame = 'do', hat = 'noel', noHat = false, nen = 'that', noNen = false, redo = -1, mau = 'goc';
 
   // ---------- Tìm khuôn mặt (thư viện MediaPipe, chỉ tải khi mở photobooth) ----------
   const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
@@ -191,8 +193,8 @@ window.Photobooth = (() => {
     phim: { m: sat(0), add: [4, 4, 4], con: 1.2, vig: .4, grain: 20 },
   };
   const noise = Float32Array.from({ length: 8191 }, () => Math.random() - .5);
-  function tint(g, x0, y0, w, h, name = mau) {
-    const F = MAU[name];
+  function tint(g, x0, y0, w, h) {
+    const F = MAU[mau];
     if (!F) return;
     const { m, add, con, vig = 0, fog = 0, grain = 0, side, scan = 0 } = F, px = g.getImageData(x0, y0, w, h), d = px.data, line = Math.max(3, Math.round(h / 165));
     const left = Float32Array.from({ length: w }, (_, x) => (1 - x / w) ** 1.5), rest = Float32Array.from({ length: w }, (_, x) => (x / w) ** 1.5);
@@ -210,19 +212,6 @@ window.Photobooth = (() => {
       }
     }
     g.putImageData(px, x0, y0);
-  }
-  // Nút chọn màu là ảnh thu nhỏ của chính người chụp
-  function thumbs() {
-    const s = shots[0];
-    if (!s || thumbed === s) return;
-    thumbed = s;
-    const f = s.faces && s.faces[0], z = f ? Math.min(s.ch, f.size * 2) : s.ch * .8;
-    const x = Math.max(0, Math.min(s.src.width - z, (f ? f.x : s.cx + s.cw / 2) - z / 2)), y = Math.max(0, Math.min(s.src.height - z, (f ? f.y : s.cy + s.ch / 2) - z / 2));
-    for (const b of $('booth-mau').querySelectorAll('button')) {
-      const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
-      c.width = c.height = 96; g.drawImage(s.src, x, y, z, z, 0, 0, 96, 96); tint(g, 0, 0, 96, 96, b.value);
-      b.replaceChildren(c);
-    }
   }
   function strip() {
     const F = FRAMES[frame], W = 1000, M = (W - PW) / 2, TOP = 96, GAP = 46, n = shots.length;
@@ -298,11 +287,11 @@ window.Photobooth = (() => {
     noHat = noNen = false;
     $('booth-cam').hidden = true; $('booth-done').hidden = false;
     $('booth-more').hidden = !shots.some(s => s.free) || shots.length >= MAX;
-    thumbs(); draw(); tell();
+    draw(); tell();
     try {
       for (const s of mine.slice()) if (!s.faces) { await findFaces(s); if (gone()) return; }
     } catch { if (gone()) return; noHat = true; }
-    thumbed = null; thumbs(); draw(); tell();
+    draw(); tell();
     if (nen !== 'that') await swap();
     if (gone()) return;
     if (bad) say.textContent = `${bad} ảnh không đọc được nên mình bỏ qua. ${say.textContent}`;
@@ -323,13 +312,15 @@ window.Photobooth = (() => {
   async function save() {
     if (!file) return;
     const data = { files: [file] };
-    if (phone.matches && navigator.canShare && navigator.canShare(data)) {
+    // iPhone chỉ lưu được vào Ảnh qua bảng chia sẻ. Android thì bảng đó không có mục lưu, nên tải thẳng về máy
+    if (apple && navigator.canShare && navigator.canShare(data)) {
       try { await navigator.share(data); return; } catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return; }
     }
     const a = document.createElement('a'), url = URL.createObjectURL(file);
     a.href = url; a.download = file.name; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    say.textContent = phone.matches ? 'Nếu không thấy ảnh tải về, bạn nhấn giữ vào ảnh để lưu nhé.' : 'Ảnh đang được tải về máy.';
+    say.textContent = phone.matches ? 'Ảnh đang tải về máy, bạn xem trong Thư viện hoặc mục Tải xuống. Không thấy thì nhấn giữ vào ảnh để lưu nhé.' : 'Ảnh đang được tải về máy.';
+    say.scrollIntoView({ block: 'nearest' });
   }
 
   const choices = (id, pickOne) => $(id).addEventListener('click', e => {
@@ -340,7 +331,7 @@ window.Photobooth = (() => {
   });
   choices('booth-hats', v => { hat = v; });
   choices('booth-frames', v => { frame = v; });
-  choices('booth-mau', v => { mau = v; $('booth-mau').querySelector('small').textContent = `Màu: ${$('booth-mau').querySelector('[aria-pressed=true]').title}`; });
+  choices('booth-mau', v => { mau = v; });
   choices('booth-nen', v => { nen = v; if (v !== 'that' && ready() && shots.some(s => !s.cut)) swap(); });
   $('booth-shoot').addEventListener('click', shoot);
   $('booth-retry').addEventListener('click', camera);
