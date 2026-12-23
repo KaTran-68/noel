@@ -136,13 +136,15 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 #booth-cam .main{width:100%}
 #booth-done{display:grid;grid-template-columns:fit-content(56%) minmax(0,1fr);gap:14px;align-items:start}
 #booth-out{display:block;max-width:100%;height:auto;max-height:max(270px,min(var(--h) - 230px,410px));border-radius:4px;-webkit-touch-callout:default}
-#booth-strip{position:relative}
+/* dính ở trên để cuộn xuống chọn vẫn thấy ảnh */
+#booth-strip{position:sticky;top:0}
 /* vùng chạm 42px nhưng hình tròn nhỏ, nằm sát góc để không che mặt */
 #booth-redo button{position:absolute;right:-1px;width:42px;height:42px;margin-top:-9px;padding:7px;border:0;background:none;color:#fff;cursor:pointer}
 #booth-redo svg{padding:6px;border:1px solid #ffffff90;border-radius:50%;background:#04161ee0;stroke-width:2.6}
 #booth-redo button:hover svg{background:#184c5e}
 #booth-keep{width:100%}
-#booth-mau button{font-size:13px}
+#booth-mau button,#booth-chu button{font-size:13px}
+#booth-chu{grid-template-columns:repeat(2,1fr)}
 /* tuỳ chọn dài hơn màn hình thì nút Lưu vẫn dính ở dưới cho dễ thấy */
 #booth-save{position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 6px #061c26}
 .body{scrollbar-width:thin;scrollbar-color:#2a5a69 transparent}
@@ -154,13 +156,14 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
   #booth-cam:not([hidden])~*,#booth-cam:not([hidden]){grid-column:1/-1}
   #booth .body{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:20px}
   #booth-done{display:contents}
-  #booth-strip{grid-area:1/1/span 4;align-self:start;position:sticky;top:0}
+  #booth-strip{grid-area:1/1/span 4;align-self:start}
   #booth-out{max-width:300px;max-height:var(--s)}
   #booth-privacy{align-self:end}
   /* chụp lại một tấm: hai nút nằm cạnh nhau cho khỏi phải cuộn */
   #booth-cam:has(#booth-keep:not([hidden])){grid-template-columns:2fr 1fr}
   #booth-cam:has(#booth-keep:not([hidden])) #booth-view{grid-column:1/-1}
-  #booth-tools button{min-height:clamp(44px,44px + (var(--h) - 600px)*.1,56px)}
+  #booth-tools button{min-height:clamp(40px,40px + (var(--h) - 600px)*.07,56px)}
+  #booth #booth-chu{grid-template-columns:repeat(4,1fr)}
   #booth-hats{grid-template-columns:repeat(6,1fr)}
   #booth-tools{grid-template-columns:2fr 1fr}
   #booth-tools .chips{grid-column:1/-1}
@@ -183,7 +186,7 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 #booth-theo:checked{background:#2b8fb3;border-color:#9be3ff}
 #booth-theo:checked::after{transform:translateX(14px);background:#fff}
 #booth-theo:focus-visible{outline:2px solid #9fdcf5;outline-offset:2px}
-@media (max-width:430px){#booth-nen,#booth-mau{grid-template-columns:repeat(2,1fr)}#booth-mau button{font-size:12px;min-height:40px}}
+@media (max-width:430px){#booth-nen,#booth-mau{grid-template-columns:repeat(2,1fr)}#booth-mau button,#booth-chu button{font-size:12px;min-height:40px}#booth-chu button{font-size:min(3.05vw,12px);letter-spacing:-.02em}}
 #booth-status{min-height:1.5em;font-size:13.5px;line-height:1.5;text-align:center;color:#ffe9b0}
 #booth-more{display:flex;gap:8px}
 #booth-more .plain{position:relative;flex:1;text-align:center;color:#dbe9ea}

@@ -6,7 +6,7 @@ window.Photobooth = (() => {
   const phone = matchMedia('(pointer:coarse)');
   // iPhone, iPad (iPad tự nhận là máy Mac nhưng có cảm ứng)
   const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  let shots = [], stream = null, run = 0, drawn = 0, file = null, frame = 'do', hat = 'noel', noHat = false, nen = 'that', noNen = false, redo = -1, mau = 'goc', theo = true;
+  let shots = [], stream = null, run = 0, drawn = 0, file = null, frame = 'do', hat = 'noel', noHat = false, nen = 'that', noNen = false, redo = -1, mau = 'goc', theo = true, chu = 'MERRY XMAS';
   // cần tách người khi đổi nền, hoặc khi tô màu mà nền giữ nguyên màu (theo = false)
   const apart = () => !theo && mau !== 'goc', need = () => nen !== 'that' || apart();
 
@@ -162,7 +162,8 @@ window.Photobooth = (() => {
   function pixelText(g, str, cx, y, k) {
     let x = cx - ([...str].reduce((s, c) => s + (c === ' ' ? 4 : 6), 0) - 1) * k / 2;
     for (const c of str) {
-      if (c !== ' ') H.FONT[c].forEach((r, j) => [...r].forEach((p, i) => { if (p === 'X') g.fillRect(x + i * k, y + j * k, k, k); }));
+      if (c !== ' ') H.FONT[c === 'Á' ? 'A' : c].forEach((r, j) => [...r].forEach((p, i) => { if (p === 'X') g.fillRect(x + i * k, y + j * k, k, k); }));
+      if (c === 'Á') { g.fillRect(x + 3 * k, y - 3 * k, k, k); g.fillRect(x + 2 * k, y - 2 * k, k, k); } // dấu sắc
       x += (c === ' ' ? 4 : 6) * k;
     }
   }
@@ -221,9 +222,9 @@ window.Photobooth = (() => {
     const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: mau !== 'goc' });
     c.width = W; c.height = TOP + n * PH + (n - 1) * GAP + 290;
     g.fillStyle = F.bg; g.fillRect(0, 0, W, c.height);
-    // chấm tuyết rải đều nhưng không đều tăm tắp
+    // chấm tuyết rải đều nhưng không đều tăm tắp, chừa vùng chữ kẻo trông như dấu
     g.fillStyle = F.dot;
-    for (let i = 0; i < c.height / 9; i++) { const a = Math.sin(i * 12.9898) * 43758.5453, r = a - Math.floor(a), z = 5 + i % 3 * 3; g.fillRect(r * W, i * 9, z, z); }
+    for (let i = 0; i < c.height / 9; i++) { const a = Math.sin(i * 12.9898) * 43758.5453, r = a - Math.floor(a), z = 5 + i % 3 * 3, x = r * W, y = i * 9 - c.height; if (y > -265 && y < -50 && x > 160 && x < 840) continue; g.fillRect(x, i * 9, z, z); }
     if (F.candy) {
       g.save(); g.beginPath(); g.rect(0, 0, 26, c.height); g.rect(W - 26, 0, 26, c.height); g.clip();
       g.strokeStyle = F.line; g.lineWidth = 24;
@@ -259,7 +260,7 @@ window.Photobooth = (() => {
     });
     const y = c.height - 218;
     const mono = 'ui-monospace,Menlo,Consolas,"Roboto Mono",monospace';
-    g.fillStyle = F.text; pixelText(g, 'MERRY XMAS', W / 2, y, 11);
+    g.fillStyle = F.text; pixelText(g, chu, W / 2, y, 11);
     const d = new Date(), date = [d.getDate(), d.getMonth() + 1, d.getFullYear()].map(v => String(v).padStart(2, '0')).join('.');
     g.fillStyle = F.sub; g.font = `600 40px ${mono}`; g.textAlign = 'center'; g.fillText(date, W / 2 - 26, y + 146);
     sprite(g, H.heart, W / 2 + g.measureText(date).width / 2 - 8, y + 112, 38);
@@ -343,6 +344,7 @@ window.Photobooth = (() => {
   });
   choices('booth-hats', v => { hat = v; });
   choices('booth-frames', v => { frame = v; });
+  choices('booth-chu', v => { chu = v; });
   choices('booth-mau', v => { mau = v; cut(); });
   choices('booth-nen', v => { nen = v; cut(); });
   $('booth-theo').addEventListener('change', e => {
