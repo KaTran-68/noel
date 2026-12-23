@@ -106,6 +106,9 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 @keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 #quiz-status{min-height:1.4em;font-size:14px;line-height:1.5;color:#ffe9b0;white-space:pre-wrap}
 /* ---------- Photobooth ---------- */
+/* chừa bên trái đúng bằng nút đóng để tên nằm chính giữa */
+#booth header{padding-left:46px}
+#booth-title{flex:1;text-align:center;white-space:nowrap;font-size:clamp(14px,4.6vw,20px)}
 #booth .body{grid-auto-rows:max-content}
 #booth,#booth .sheet{max-height:min(var(--h)*.9,640px)}
 /* nút nổi bật: nền vàng, vệt sáng lướt qua, máy ảnh lắc nhẹ */
