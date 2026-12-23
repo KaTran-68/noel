@@ -136,10 +136,8 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 #booth-redo svg{padding:6px;border:1px solid #ffffff90;border-radius:50%;background:#04161ee0;stroke-width:2.6}
 #booth-redo button:hover svg{background:#184c5e}
 #booth-keep{width:100%}
-#booth-say{display:grid;gap:4px}
-#booth-say small{font-size:12px;color:#a9c6cc}
-#booth-words{width:100%;min-height:44px;padding:0 10px;border:1px solid #2a5a69;border-radius:8px;background:#04161e;color:#fff;font:inherit;font-size:16px}
-#booth-words::placeholder{color:#7f9fa7}
+#booth-mau button{overflow:hidden;border-width:2px;height:46px}
+#booth-mau canvas{width:100%;height:100%;object-fit:cover}
 #booth-tools,.chips{display:grid;gap:8px}
 #booth-tools{gap:12px}
 .chips button,.plain{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 10px;border:1px solid #2a5a69;border-radius:8px;background:none;color:#dbe9ea;font:inherit;font-size:13.5px;cursor:pointer}

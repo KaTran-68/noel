@@ -10,7 +10,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#010a12">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
-<link rel="stylesheet" href="style.css?v=42">
+<link rel="stylesheet" href="style.css?v=45">
 </head>
 <body>
 <canvas id="canvas" aria-hidden="true"></canvas>
@@ -107,7 +107,13 @@
       <div id="booth-done" hidden>
         <div id="booth-strip"><img id="booth-out" alt="Dải ảnh Giáng sinh vừa chụp"><div id="booth-redo"></div></div>
         <div id="booth-tools">
-          <label id="booth-say"><small>Chữ trên ảnh</small><input id="booth-words" type="text" maxlength="32" autocomplete="off" enterkeyhint="done" placeholder="Hội bạn thân..."></label>
+          <div id="booth-mau" class="chips" role="group" aria-label="Màu ảnh"><small>Màu: Gốc</small>
+            <button type="button" value="goc" aria-label="Màu gốc" title="Gốc" aria-pressed="true"></button>
+            <button type="button" value="vintage" aria-label="Màu vintage" title="Vintage" aria-pressed="false"></button>
+            <button type="button" value="tuyet" aria-label="Màu tuyết lạnh" title="Tuyết lạnh" aria-pressed="false"></button>
+            <button type="button" value="cyber" aria-label="Màu cyberpunk" title="Cyberpunk" aria-pressed="false"></button>
+            <button type="button" value="am" aria-label="Màu nắng ấm" title="Nắng ấm" aria-pressed="false"></button>
+            <button type="button" value="phim" aria-label="Màu đen trắng" title="Đen trắng" aria-pressed="false"></button></div>
           <div id="booth-hats" class="chips" role="group" aria-label="Đồ đội đầu"><small>Đội</small>
             <button type="button" value="noel" aria-label="Mũ Noel" title="Mũ Noel" aria-pressed="true">🎅</button>
             <button type="button" value="rau" aria-label="Râu ông già Noel" title="Râu ông già Noel" aria-pressed="false">🧔</button>
@@ -144,12 +150,12 @@
     <ul id="list"></ul>
   </div>
 </dialog>
-<script src="loi-chuc.js?v=42"></script>
-<script src="nhac.js?v=42"></script>
-<script src="may-phat.js?v=42"></script>
-<script src="hinh.js?v=42"></script>
-<script src="canh-nen.js?v=42"></script>
-<script src="photobooth.js?v=42"></script>
-<script src="app.js?v=42"></script>
+<script src="loi-chuc.js?v=45"></script>
+<script src="nhac.js?v=45"></script>
+<script src="may-phat.js?v=45"></script>
+<script src="hinh.js?v=45"></script>
+<script src="canh-nen.js?v=45"></script>
+<script src="photobooth.js?v=45"></script>
+<script src="app.js?v=45"></script>
 </body>
 </html>

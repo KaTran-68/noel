@@ -4,7 +4,7 @@ window.Photobooth = (() => {
   const modal = $('booth'), video = $('booth-video'), say = $('booth-status'), out = $('booth-out');
   const MAX = 4, PW = 880, PH = 660, sleep = ms => new Promise(r => setTimeout(r, ms));
   const phone = matchMedia('(pointer:coarse)');
-  let shots = [], stream = null, run = 0, drawn = 0, file = null, frame = 'do', hat = 'noel', noHat = false, nen = 'that', noNen = false, redo = -1, words = '';
+  let shots = [], stream = null, run = 0, drawn = 0, file = null, frame = 'do', hat = 'noel', noHat = false, nen = 'that', noNen = false, redo = -1, mau = 'goc', thumbed = null;
 
   // ---------- Tìm khuôn mặt (thư viện MediaPipe, chỉ tải khi mở photobooth) ----------
   const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
@@ -178,10 +178,56 @@ window.Photobooth = (() => {
       g.restore();
     }
   }
+  // ---------- Màu ảnh ----------
+  // Safari không có ctx.filter nên tự tính từng điểm ảnh.
+  // m: ma trận trộn màu, add: cộng thêm, con: tương phản, vig: tối góc, fog: trắng góc, grain: hạt phim, side: ánh đèn hai bên, scan: sọc màn hình
+  const sat = (k, [r, g, b] = [1, 1, 1]) => { const L = [.3, .59, .11]; return [r, g, b].flatMap((v, i) => L.map((l, j) => v * (l * (1 - k) + (i === j ? k : 0)))); };
+  const MAU = {
+    goc: null,
+    vintage: { m: [.66, .34, .08, .19, .72, .08, .14, .26, .42], add: [26, 14, 2], con: .92, vig: .38, grain: 16 },
+    tuyet: { m: sat(.8, [.92, 1, 1.07]), add: [0, 8, 20], con: .98, fog: .4 },
+    cyber: { m: sat(1.1, [.8, .62, .88]), add: [2, -6, 22], con: 1.2, vig: .3, side: [[78, -26, 58], [-58, 44, 74]], scan: .1 },
+    am: { m: sat(1.08, [1.06, 1, .86]), add: [12, 5, -4], con: 1.02, vig: .2 },
+    phim: { m: sat(0), add: [4, 4, 4], con: 1.2, vig: .4, grain: 20 },
+  };
+  const noise = Float32Array.from({ length: 8191 }, () => Math.random() - .5);
+  function tint(g, x0, y0, w, h, name = mau) {
+    const F = MAU[name];
+    if (!F) return;
+    const { m, add, con, vig = 0, fog = 0, grain = 0, side, scan = 0 } = F, px = g.getImageData(x0, y0, w, h), d = px.data, line = Math.max(3, Math.round(h / 165));
+    const left = Float32Array.from({ length: w }, (_, x) => (1 - x / w) ** 1.5), rest = Float32Array.from({ length: w }, (_, x) => (x / w) ** 1.5);
+    for (let y = 0, i = 0, n = 0; y < h; y++) {
+      const v = (y / h - .5) * 2, dim = scan && y % (line * 2) < line ? 1 - scan : 1;
+      for (let x = 0; x < w; x++, i += 4, n++) {
+        const u = (x / w - .5) * 2, e = Math.max(0, u * u + v * v - .35), r = d[i], a = d[i + 1], b = d[i + 2];
+        const lit = side ? (.25 + (r + a + b) / 765 * .75) : 0, gr = grain ? noise[n % 8191] * grain : 0, dark = (1 - vig * e * .6) * dim, white = Math.min(.8, fog * e * .6);
+        for (let k = 0; k < 3; k++) {
+          let c = m[k * 3] * r + m[k * 3 + 1] * a + m[k * 3 + 2] * b + add[k];
+          if (side) c += (side[0][k] * left[x] + side[1][k] * rest[x]) * lit;
+          c = ((c - 128) * con + 128 + gr) * dark;
+          d[i + k] = c + (255 - c) * white;
+        }
+      }
+    }
+    g.putImageData(px, x0, y0);
+  }
+  // Nút chọn màu là ảnh thu nhỏ của chính người chụp
+  function thumbs() {
+    const s = shots[0];
+    if (!s || thumbed === s) return;
+    thumbed = s;
+    const f = s.faces && s.faces[0], z = f ? Math.min(s.ch, f.size * 2) : s.ch * .8;
+    const x = Math.max(0, Math.min(s.src.width - z, (f ? f.x : s.cx + s.cw / 2) - z / 2)), y = Math.max(0, Math.min(s.src.height - z, (f ? f.y : s.cy + s.ch / 2) - z / 2));
+    for (const b of $('booth-mau').querySelectorAll('button')) {
+      const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+      c.width = c.height = 96; g.drawImage(s.src, x, y, z, z, 0, 0, 96, 96); tint(g, 0, 0, 96, 96, b.value);
+      b.replaceChildren(c);
+    }
+  }
   function strip() {
     const F = FRAMES[frame], W = 1000, M = (W - PW) / 2, TOP = 96, GAP = 46, n = shots.length;
-    const c = document.createElement('canvas'), g = c.getContext('2d');
-    c.width = W; c.height = TOP + n * PH + (n - 1) * GAP + 290 + (words ? 84 : 0);
+    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: mau !== 'goc' });
+    c.width = W; c.height = TOP + n * PH + (n - 1) * GAP + 290;
     g.fillStyle = F.bg; g.fillRect(0, 0, W, c.height);
     // chấm tuyết rải đều nhưng không đều tăm tắp
     g.fillStyle = F.dot;
@@ -207,17 +253,13 @@ window.Photobooth = (() => {
       } else g.drawImage(s.src, s.cx, s.cy, s.cw, s.ch, M, y, PW, PH);
       if (hat !== 'khong') { g.translate(M - s.cx * k, y - s.cy * k); g.imageSmoothingEnabled = false; for (const f of s.faces || []) wear(g, f, k); }
       g.restore();
+      tint(g, M, y, PW, PH);
       const p = pals[i], h = 168, w = h * p.w / p.h, x = i % 2 ? 14 : W - 14 - w;
       sprite(g, p, x, y + PH - h + 26, h);
     });
-    let y = c.height - 218 - (words ? 84 : 0);
+    const y = c.height - 218;
     const mono = 'ui-monospace,Menlo,Consolas,"Roboto Mono",monospace';
     g.fillStyle = F.text; pixelText(g, 'MERRY XMAS', W / 2, y, 11);
-    if (words) { // chữ dài thì thu nhỏ cho vừa bề ngang
-      let z = 58;
-      do g.font = `700 ${z}px ${mono}`; while (g.measureText(words).width > PW && (z -= 2) > 20);
-      g.textAlign = 'center'; g.fillText(words, W / 2, y + 144, PW); y += 84;
-    }
     const d = new Date(), date = [d.getDate(), d.getMonth() + 1, d.getFullYear()].map(v => String(v).padStart(2, '0')).join('.');
     g.fillStyle = F.sub; g.font = `600 40px ${mono}`; g.textAlign = 'center'; g.fillText(date, W / 2 - 26, y + 146);
     sprite(g, H.heart, W / 2 + g.measureText(date).width / 2 - 8, y + 112, 38);
@@ -256,11 +298,11 @@ window.Photobooth = (() => {
     noHat = noNen = false;
     $('booth-cam').hidden = true; $('booth-done').hidden = false;
     $('booth-more').hidden = !shots.some(s => s.free) || shots.length >= MAX;
-    draw(); tell();
+    thumbs(); draw(); tell();
     try {
       for (const s of mine.slice()) if (!s.faces) { await findFaces(s); if (gone()) return; }
     } catch { if (gone()) return; noHat = true; }
-    draw(); tell();
+    thumbed = null; thumbs(); draw(); tell();
     if (nen !== 'that') await swap();
     if (gone()) return;
     if (bad) say.textContent = `${bad} ảnh không đọc được nên mình bỏ qua. ${say.textContent}`;
@@ -298,6 +340,7 @@ window.Photobooth = (() => {
   });
   choices('booth-hats', v => { hat = v; });
   choices('booth-frames', v => { frame = v; });
+  choices('booth-mau', v => { mau = v; $('booth-mau').querySelector('small').textContent = `Màu: ${$('booth-mau').querySelector('[aria-pressed=true]').title}`; });
   choices('booth-nen', v => { nen = v; if (v !== 'that' && ready() && shots.some(s => !s.cut)) swap(); });
   $('booth-shoot').addEventListener('click', shoot);
   $('booth-retry').addEventListener('click', camera);
@@ -305,13 +348,6 @@ window.Photobooth = (() => {
   $('booth-again').addEventListener('click', () => { shots = []; redo = -1; camera(); });
   $('booth-redo').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { redo = +b.value; camera(); } });
   $('booth-keep').addEventListener('click', () => { redo = -1; stopCam(); result(); });
-  // gõ xong một nhịp mới vẽ lại; trong lúc đó khoá nút Lưu để không lưu nhầm bản cũ
-  let typing = 0;
-  $('booth-words').addEventListener('input', e => {
-    file = null; $('booth-save').disabled = true; clearTimeout(typing);
-    typing = setTimeout(() => { words = e.target.value.trim(); if (shots.length) draw(); }, 350);
-  });
-  $('booth-words').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); });
   for (const id of ['booth-snap', 'booth-files']) $(id).addEventListener('change', e => add(e.target));
   modal.addEventListener('close', () => { redo = -1; stopCam(); });
 
