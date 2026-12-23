@@ -6,7 +6,9 @@ window.Photobooth = (() => {
   const phone = matchMedia('(pointer:coarse)');
   // iPhone, iPad (iPad tự nhận là máy Mac nhưng có cảm ứng)
   const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  let shots = [], stream = null, run = 0, drawn = 0, file = null, frame = 'do', hat = 'noel', noHat = false, nen = 'that', noNen = false, redo = -1, mau = 'goc';
+  let shots = [], stream = null, run = 0, drawn = 0, file = null, frame = 'do', hat = 'noel', noHat = false, nen = 'that', noNen = false, redo = -1, mau = 'goc', theo = true;
+  // cần tách người khi đổi nền, hoặc khi tô màu mà nền giữ nguyên màu (theo = false)
+  const apart = () => !theo && mau !== 'goc', need = () => nen !== 'that' || apart();
 
   // ---------- Tìm khuôn mặt (thư viện MediaPipe, chỉ tải khi mở photobooth) ----------
   const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
@@ -201,6 +203,7 @@ window.Photobooth = (() => {
     for (let y = 0, i = 0, n = 0; y < h; y++) {
       const v = (y / h - .5) * 2, dim = scan && y % (line * 2) < line ? 1 - scan : 1;
       for (let x = 0; x < w; x++, i += 4, n++) {
+        if (!d[i + 3]) continue;
         const u = (x / w - .5) * 2, e = Math.max(0, u * u + v * v - .35), r = d[i], a = d[i + 1], b = d[i + 2];
         const lit = side ? (.25 + (r + a + b) / 765 * .75) : 0, gr = grain ? noise[n % 8191] * grain : 0, dark = (1 - vig * e * .6) * dim, white = Math.min(.8, fog * e * .6);
         for (let k = 0; k < 3; k++) {
@@ -236,13 +239,21 @@ window.Photobooth = (() => {
       const y = TOP + i * (PH + GAP), k = PW / s.cw;
       g.fillStyle = F.line; g.fillRect(M - 9, y - 9, PW + 18, PH + 18);
       g.save(); g.beginPath(); g.rect(M, y, PW, PH); g.clip();
-      if (nen !== 'that' && s.cut) {
-        g.imageSmoothingEnabled = false; g.drawImage(window.CanhNen(nen), M, y, PW, PH); g.imageSmoothingEnabled = true;
-        g.drawImage(s.cut, M, y);
-      } else g.drawImage(s.src, s.cx, s.cy, s.cw, s.ch, M, y, PW, PH);
-      if (hat !== 'khong') { g.translate(M - s.cx * k, y - s.cy * k); g.imageSmoothingEnabled = false; for (const f of s.faces || []) wear(g, f, k); }
-      g.restore();
-      tint(g, M, y, PW, PH);
+      const swapped = nen !== 'that' && s.cut, dress = (g, x, y) => {
+        if (hat !== 'khong') { g.translate(x - s.cx * k, y - s.cy * k); g.imageSmoothingEnabled = false; for (const f of s.faces || []) wear(g, f, k); }
+      };
+      if (swapped) { g.imageSmoothingEnabled = false; g.drawImage(window.CanhNen(nen), M, y, PW, PH); g.imageSmoothingEnabled = true; }
+      else g.drawImage(s.src, s.cx, s.cy, s.cw, s.ch, M, y, PW, PH);
+      if (apart() && s.cut) { // tô màu riêng người và đồ đội, rồi mới đặt lên nền
+        const c2 = document.createElement('canvas'), g2 = c2.getContext('2d', { willReadFrequently: true });
+        c2.width = PW; c2.height = PH; g2.drawImage(s.cut, 0, 0);
+        dress(g2, 0, 0); g2.setTransform(1, 0, 0, 1, 0, 0);
+        tint(g2, 0, 0, PW, PH); g.drawImage(c2, M, y); g.restore();
+      } else {
+        if (swapped) g.drawImage(s.cut, M, y);
+        dress(g, M, y); g.restore();
+        tint(g, M, y, PW, PH);
+      }
       const p = pals[i], h = 168, w = h * p.w / p.h, x = i % 2 ? 14 : W - 14 - w;
       sprite(g, p, x, y + PH - h + 26, h);
     });
@@ -275,12 +286,12 @@ window.Photobooth = (() => {
   }
   function tell() {
     const miss = shots.map((s, i) => s.faces && !s.faces.length ? i + 1 : 0).filter(Boolean);
-    say.textContent = nen !== 'that' && noNen ? 'Chưa đổi được nền, bạn kiểm tra mạng rồi chọn lại nhé.'
-      : nen !== 'that' && shots.some(s => !s.cut) ? '🎄 Đang đổi nền...'
+    say.textContent = need() && noNen ? 'Chưa tách được nền, bạn kiểm tra mạng rồi chọn lại nhé.'
+      : need() && shots.some(s => !s.cut) ? (nen === 'that' ? '✂️ Đang tách nền...' : '🎄 Đang đổi nền...')
       : hat === 'khong' ? '' : noHat ? 'Chưa tải được mũ, nhưng ảnh vẫn lưu được.'
       : shots.some(s => !s.faces) ? '🎅 Đang đội mũ...'
       : miss.length ? `Không thấy mặt ở tấm ${miss.join(', ')} nên chưa đội mũ được.` : '';
-    if (nen !== 'that' && !say.textContent) say.textContent = 'Mẹo: đứng trước tường trơn thì tách nền đẹp hơn.';
+    if (need() && !say.textContent) say.textContent = 'Mẹo: đứng trước tường trơn thì tách nền đẹp hơn.';
   }
   async function result(bad) {
     const me = run, mine = shots, gone = () => me !== run || mine !== shots;
@@ -292,11 +303,11 @@ window.Photobooth = (() => {
       for (const s of mine.slice()) if (!s.faces) { await findFaces(s); if (gone()) return; }
     } catch { if (gone()) return; noHat = true; }
     draw(); tell();
-    if (nen !== 'that') await swap();
+    if (need()) await swap();
     if (gone()) return;
     if (bad) say.textContent = `${bad} ảnh không đọc được nên mình bỏ qua. ${say.textContent}`;
   }
-  // Đổi nền: chỉ tách người khi có người chọn nền khác, tách xong giữ lại để đổi qua lại cho nhanh
+  // Chỉ tách người khi cần (chọn nền khác, hoặc nền không ăn theo màu), tách xong giữ lại để đổi qua lại cho nhanh
   let swapping = null;
   const ready = () => shots.length && (noHat || shots.every(s => s.faces));
   function swap() {
@@ -307,7 +318,7 @@ window.Photobooth = (() => {
         for (const s of mine.slice()) if (!s.cut) { await sleep(30); if (me !== run || mine !== shots) return; await cutOut(s); }
       } catch { noNen = true; }
       if (me === run && mine === shots) { await draw(); tell(); }
-    })().finally(() => { swapping = null; if (mine !== shots && nen !== 'that' && ready()) swap(); }));
+    })().finally(() => { swapping = null; if (mine !== shots && need() && ready()) swap(); }));
   }
   async function save() {
     if (!file) return;
@@ -323,6 +334,7 @@ window.Photobooth = (() => {
     say.scrollIntoView({ block: 'nearest' });
   }
 
+  const cut = () => { if (need() && ready() && shots.some(s => !s.cut)) swap(); };
   const choices = (id, pickOne) => $(id).addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -331,8 +343,12 @@ window.Photobooth = (() => {
   });
   choices('booth-hats', v => { hat = v; });
   choices('booth-frames', v => { frame = v; });
-  choices('booth-mau', v => { mau = v; });
-  choices('booth-nen', v => { nen = v; if (v !== 'that' && ready() && shots.some(s => !s.cut)) swap(); });
+  choices('booth-mau', v => { mau = v; cut(); });
+  choices('booth-nen', v => { nen = v; cut(); });
+  $('booth-theo').addEventListener('change', e => {
+    theo = e.target.checked; cut(); draw(); tell();
+    if (mau === 'goc' && !say.textContent) say.textContent = 'Bạn chọn thêm một màu để thấy khác nhau nhé.';
+  });
   $('booth-shoot').addEventListener('click', shoot);
   $('booth-retry').addEventListener('click', camera);
   $('booth-save').addEventListener('click', save);
