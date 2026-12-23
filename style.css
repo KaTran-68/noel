@@ -104,9 +104,21 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 #quiz-status{min-height:1.4em;font-size:14px;line-height:1.5;color:#ffe9b0;white-space:pre-wrap}
 /* ---------- Photobooth ---------- */
 #booth .body{grid-auto-rows:max-content}
-#booth-open{border-left:1px solid #1f5566!important}
+#booth,#booth .sheet{max-height:min(var(--h)*.9,640px)}
+/* nút nổi bật: nền vàng, vệt sáng lướt qua, máy ảnh lắc nhẹ */
+#extra #booth-open{position:relative;overflow:hidden;background:linear-gradient(100deg,#ffd45c,#ffb03a);color:#3a1a05;font-weight:700}
+#extra #booth-open:hover{background:linear-gradient(100deg,#ffe28a,#ffc05c)}
+#booth-open i{display:inline-block;font-style:normal}
+#booth-open:focus-visible{outline-color:#3a1a05}
+#booth-open::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(100deg,transparent,#ffffffd9,transparent);transform:translateX(-120%);pointer-events:none}
+.read #booth-open::after{animation:shine 2.8s ease-in-out 1s infinite}
+.read #booth-open i{animation:wiggle 2.8s ease-in-out 1s infinite}
+@keyframes shine{35%,100%{transform:translateX(260%)}}
+@keyframes wiggle{0%,40%,100%{transform:none}8%,24%{transform:rotate(-16deg) scale(1.2)}16%,32%{transform:rotate(16deg) scale(1.2)}}
+#lap{width:min(340px,100% - 40px)}
+#lap .body p{font-size:14px;line-height:1.55}
 #booth-cam{display:grid;gap:12px;justify-items:center}
-#booth-view{position:relative;width:min(100%,(var(--h) - 380px)*1.333);min-width:200px;aspect-ratio:4/3;overflow:hidden;border-radius:10px;background:#04161e}
+#booth-view{position:relative;width:min(100%,(var(--h) - 330px)*1.333);min-width:200px;aspect-ratio:4/3;overflow:hidden;border-radius:10px;background:#04161e}
 #booth-view video{display:block;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);visibility:hidden}
 .live #booth-view video{visibility:visible}
 #booth-note{position:absolute;inset:0;display:grid;place-content:center;padding:12px;text-align:center;font-size:14px}
@@ -116,11 +128,18 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 .flash #booth-view::after{animation:flash .5s ease-out}
 @keyframes flash{from{opacity:.95}}
 #booth-cam .main{width:100%}
-#booth-tip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 6px;width:100%;font-size:13px;color:#ffe9b0}
-#booth-tip .plain{border-radius:22px;padding:0 10px;gap:4px;font-size:13px;white-space:nowrap}
-@media (pointer:fine){#booth-tip{display:none}}
 #booth-done{display:grid;grid-template-columns:fit-content(56%) minmax(0,1fr);gap:14px;align-items:start}
-#booth-out{display:block;max-width:100%;height:auto;max-height:min(var(--h) - 230px,410px);border-radius:4px;-webkit-touch-callout:default}
+#booth-out{display:block;max-width:100%;height:auto;max-height:max(270px,min(var(--h) - 230px,410px));border-radius:4px;-webkit-touch-callout:default}
+#booth-strip{position:relative}
+/* vùng chạm 42px nhưng hình tròn nhỏ, nằm sát góc để không che mặt */
+#booth-redo button{position:absolute;right:-1px;width:42px;height:42px;margin-top:-9px;padding:7px;border:0;background:none;color:#fff;cursor:pointer}
+#booth-redo svg{padding:6px;border:1px solid #ffffff90;border-radius:50%;background:#04161ee0;stroke-width:2.6}
+#booth-redo button:hover svg{background:#184c5e}
+#booth-keep{width:100%}
+#booth-say{display:grid;gap:4px}
+#booth-say small{font-size:12px;color:#a9c6cc}
+#booth-words{width:100%;min-height:44px;padding:0 10px;border:1px solid #2a5a69;border-radius:8px;background:#04161e;color:#fff;font:inherit;font-size:16px}
+#booth-words::placeholder{color:#7f9fa7}
 #booth-tools,.chips{display:grid;gap:8px}
 #booth-tools{gap:12px}
 .chips button,.plain{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 10px;border:1px solid #2a5a69;border-radius:8px;background:none;color:#dbe9ea;font:inherit;font-size:13.5px;cursor:pointer}
@@ -166,6 +185,6 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
   #quiz .sheet,#mail .sheet,#booth .sheet{max-height:min(var(--h) - 68px,580px)}
   #quiz-icon:not(.small):not(.photo){height:min(104px,var(--h)*.15)}
 }
-@media (prefers-reduced-motion:reduce){#quiz #quiz-icon,.shake{animation:none}.cursor{animation:none}.started #panel,.started.read #extra{transition:none}}
+@media (prefers-reduced-motion:reduce){#quiz #quiz-icon,.shake,.read #booth-open::after,.read #booth-open i{animation:none}.cursor{animation:none}.started #panel,.started.read #extra{transition:none}}
 /* máy hẹp không đủ chỗ cho cả hai nút; trong khung viết đã có dòng nói rõ là ẩn danh */
 @media (max-width:430px){#write em{display:none}#write{justify-content:center}}

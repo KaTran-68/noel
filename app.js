@@ -580,8 +580,8 @@
     dialog.showModal();
   });
   // Khung đang mở che hết phần còn lại của trang, nên nút đổi bài được dời vào chính khung đó để luôn bấm được
-  const dock = () => (['hint', 'quiz', 'mail', 'booth'].map($).find(d => d.open) || document.body).append($('pick'));
-  for (const id of ['hint', 'quiz', 'mail', 'booth']) $(id).addEventListener('close', dock);
+  const dock = () => (['hint', 'lap', 'quiz', 'mail', 'booth'].map($).find(d => d.open) || document.body).append($('pick'));
+  for (const id of ['hint', 'lap', 'quiz', 'mail', 'booth']) $(id).addEventListener('close', dock);
   for (const d of document.querySelectorAll('dialog')) {
     d.querySelector('.close').addEventListener('click', () => d.close());
     d.addEventListener('click', e => { if (e.target === d) d.close(); });
@@ -715,7 +715,12 @@
     modal.addEventListener('close', () => { clear(); clearInterval(clap); });
   })();
 
-  $('booth-open').addEventListener('click', () => { $('booth').showModal(); dock(); window.Photobooth.open(); });
+  const openBooth = () => { $('booth').showModal(); dock(); window.Photobooth.open(); };
+  // Trên điện thoại, lần đầu bấm vào thì nhắc dùng lap trước; đóng kiểu nào cũng là bỏ qua. Camera chỉ mở sau đó
+  let told = !matchMedia('(pointer:coarse)').matches;
+  $('booth-open').addEventListener('click', () => { if (told) return openBooth(); told = true; $('lap').showModal(); dock(); });
+  $('lap-skip').addEventListener('click', () => $('lap').close());
+  $('lap').addEventListener('close', openBooth);
 
   // ---------- Gửi lời chúc ẩn danh vào Google Form ----------
   const box = window.THIEP.hopThu, wish = $('wish'), send = $('send'), status = $('mail-status');

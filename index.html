@@ -10,7 +10,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#010a12">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
 <canvas id="canvas" aria-hidden="true"></canvas>
@@ -32,7 +32,7 @@
     <div id="text" tabindex="0"></div>
     <div id="extra">
       <button id="write" type="button" aria-haspopup="dialog" hidden><span>💌 Đôi lời muốn nói</span><em>Ẩn danh</em></button>
-      <button id="booth-open" type="button" aria-haspopup="dialog">📸 Photobooth</button>
+      <button id="booth-open" type="button" aria-haspopup="dialog"><i aria-hidden="true">📸</i> Photobooth</button>
     </div>
   </section>
 </main>
@@ -81,24 +81,39 @@
     <div class="body"><p id="hint-text"></p></div>
   </div>
 </dialog>
+<dialog id="lap" aria-labelledby="lap-title">
+  <div class="sheet">
+    <header><h2 id="lap-title">✨ Đẹp hơn khi dùng lap</h2>
+      <button class="close" type="button" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body">
+      <p>Copy link rồi mở trên lap để chụp cho đẹp nha. Còn không thì chụp luôn ở đây cũng được.</p>
+      <button id="booth-lap" class="main" type="button" aria-live="polite">💻 Xem ở lap</button>
+      <button id="lap-skip" class="plain" type="button">Bỏ qua, chụp luôn</button>
+    </div>
+  </div>
+</dialog>
 <dialog id="booth" aria-labelledby="booth-title">
   <div class="sheet">
     <header><h2 id="booth-title">📸 Photobooth Giáng sinh</h2>
       <button class="close" type="button" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     <div class="body">
       <div id="booth-cam">
-        <div id="booth-tip"><span>✨ Đẹp hơn khi dùng lap</span><button id="booth-lap" class="plain" type="button" aria-live="polite">💻 Xem ở lap</button></div>
         <div id="booth-view"><video id="booth-video" muted playsinline aria-label="Hình từ camera của bạn"></video>
           <p id="booth-note"></p><b id="booth-count" aria-live="assertive"></b><span id="booth-dots"></span></div>
         <button id="booth-shoot" class="main" type="button">Chụp 4 tấm 📸</button>
         <button id="booth-retry" class="main" type="button" hidden>Thử mở lại camera</button>
+        <button id="booth-keep" class="plain" type="button" hidden>Giữ tấm cũ</button>
       </div>
       <div id="booth-done" hidden>
-        <img id="booth-out" alt="Dải ảnh Giáng sinh vừa chụp">
+        <div id="booth-strip"><img id="booth-out" alt="Dải ảnh Giáng sinh vừa chụp"><div id="booth-redo"></div></div>
         <div id="booth-tools">
+          <label id="booth-say"><small>Chữ trên ảnh</small><input id="booth-words" type="text" maxlength="32" autocomplete="off" enterkeyhint="done" placeholder="Hội bạn thân..."></label>
           <div id="booth-hats" class="chips" role="group" aria-label="Đồ đội đầu"><small>Đội</small>
             <button type="button" value="noel" aria-label="Mũ Noel" title="Mũ Noel" aria-pressed="true">🎅</button>
+            <button type="button" value="rau" aria-label="Râu ông già Noel" title="Râu ông già Noel" aria-pressed="false">🧔</button>
             <button type="button" value="sung" aria-label="Sừng tuần lộc" title="Sừng tuần lộc" aria-pressed="false">🦌</button>
+            <button type="button" value="tho" aria-label="Tai thỏ" title="Tai thỏ" aria-pressed="false">🐰</button>
+            <button type="button" value="chuoi" aria-label="Mặt nạ mèo chuối" title="Mặt nạ mèo chuối" aria-pressed="false">🍌</button>
             <button type="button" value="khong" aria-label="Không đội" title="Không đội" aria-pressed="false">🚫</button></div>
           <div id="booth-nen" class="chips" role="group" aria-label="Nền ảnh"><small>Nền</small>
             <button type="button" value="that" aria-label="Nền thật" title="Nền thật" aria-pressed="true">📷</button>
@@ -110,7 +125,7 @@
             <button type="button" value="dem" aria-label="Khung đêm" title="Khung đêm" aria-pressed="false"><i style="background:#0f3a66"></i></button>
             <button type="button" value="keo" aria-label="Khung kẹo" title="Khung kẹo" aria-pressed="false"><i style="background:repeating-linear-gradient(45deg,#e8262f 0 4px,#fffaf5 4px 8px)"></i></button></div>
           <button id="booth-save" class="main" type="button">Lưu ảnh</button>
-          <button id="booth-again" class="plain" type="button">Chụp lại</button>
+          <button id="booth-again" class="plain" type="button">Chụp lại hết</button>
         </div>
       </div>
       <p id="booth-status" role="status"></p>
@@ -129,12 +144,12 @@
     <ul id="list"></ul>
   </div>
 </dialog>
-<script src="loi-chuc.js?v=37"></script>
-<script src="nhac.js?v=37"></script>
-<script src="may-phat.js?v=37"></script>
-<script src="hinh.js?v=37"></script>
-<script src="canh-nen.js?v=37"></script>
-<script src="photobooth.js?v=37"></script>
-<script src="app.js?v=37"></script>
+<script src="loi-chuc.js?v=42"></script>
+<script src="nhac.js?v=42"></script>
+<script src="may-phat.js?v=42"></script>
+<script src="hinh.js?v=42"></script>
+<script src="canh-nen.js?v=42"></script>
+<script src="photobooth.js?v=42"></script>
+<script src="app.js?v=42"></script>
 </body>
 </html>

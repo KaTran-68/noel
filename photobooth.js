@@ -4,7 +4,7 @@ window.Photobooth = (() => {
   const modal = $('booth'), video = $('booth-video'), say = $('booth-status'), out = $('booth-out');
   const MAX = 4, PW = 880, PH = 660, sleep = ms => new Promise(r => setTimeout(r, ms));
   const phone = matchMedia('(pointer:coarse)');
-  let shots = [], stream = null, run = 0, drawn = 0, file = null, frame = 'do', hat = 'noel', noHat = false, nen = 'that', noNen = false;
+  let shots = [], stream = null, run = 0, drawn = 0, file = null, frame = 'do', hat = 'noel', noHat = false, nen = 'that', noNen = false, redo = -1, words = '';
 
   // ---------- Tìm khuôn mặt (thư viện MediaPipe, chỉ tải khi mở photobooth) ----------
   const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
@@ -95,6 +95,7 @@ window.Photobooth = (() => {
     stopCam();
     const me = run;
     $('booth-cam').hidden = false; $('booth-done').hidden = true; $('booth-more').hidden = false;
+    $('booth-shoot').textContent = redo < 0 ? 'Chụp 4 tấm 📸' : `Chụp lại tấm ${redo + 1} 📸`; $('booth-keep').hidden = redo < 0;
     $('booth-cam').classList.remove('live'); $('booth-shoot').hidden = false; $('booth-shoot').disabled = true; $('booth-retry').hidden = true;
     $('booth-note').textContent = '📷 Đang mở camera...'; say.textContent = 'Nếu máy hỏi quyền camera, bạn bấm Cho phép nhé.';
     // có trình duyệt trong app chat không trả lời luôn, nên chờ lâu thì cũng chỉ cách khác
@@ -110,24 +111,29 @@ window.Photobooth = (() => {
       say.textContent = 'Chừa chút chỗ trên đầu để đội mũ nha.';
     } catch (e) { if (me === run) blocked(e); } finally { clearTimeout(slow); }
   }
+  // Nhận ảnh mới: thay đúng tấm đang chụp lại, nếu không thì là loạt ảnh mới
+  function take(got, more) {
+    shots = redo >= 0 ? shots.map((s, i) => i === redo ? got[0] : s) : more ? [...shots, ...got] : got;
+    redo = -1; stopCam();
+  }
   async function shoot() {
     if (!stream || $('booth-shoot').disabled) return;
-    const me = run, count = $('booth-count'), cam = $('booth-cam'), got = [];
-    $('booth-shoot').disabled = true; $('booth-more').hidden = true; say.textContent = '';
-    for (let i = 0; i < MAX; i++) {
-      $('booth-dots').textContent = `${i + 1}/${MAX}`;
+    const me = run, count = $('booth-count'), cam = $('booth-cam'), got = [], many = redo < 0 ? MAX : 1;
+    $('booth-shoot').disabled = true; $('booth-more').hidden = true; $('booth-keep').hidden = true; say.textContent = '';
+    for (let i = 0; i < many; i++) {
+      $('booth-dots').textContent = redo < 0 ? `${i + 1}/${MAX}` : `Tấm ${redo + 1}`;
       for (let n = 3; n; n--) { count.textContent = n; await sleep(i ? 750 : 900); if (me !== run) return; }
       count.textContent = '';
       got.push(makeShot(video, video.videoWidth, video.videoHeight, false));
       cam.classList.remove('flash'); void cam.offsetWidth; cam.classList.add('flash');
       await sleep(550); if (me !== run) return;
     }
-    shots = got; stopCam(); result();
+    take(got); result();
   }
 
   // ---------- Ảnh chọn từ máy ----------
   async function add(input) {
-    const files = [...input.files].slice(0, MAX - shots.length), me = run;
+    const files = [...input.files].slice(0, redo < 0 ? MAX - shots.length : 1), me = run;
     input.value = '';
     if (!files.length) return;
     let bad = 0;
@@ -139,7 +145,7 @@ window.Photobooth = (() => {
     }
     if (!modal.open || me !== run) return;
     if (!got.length) { say.textContent = 'Không đọc được ảnh này, bạn thử ảnh khác nhé.'; return; }
-    shots.push(...got); stopCam(); result(bad);
+    take(got, true); result(bad);
   }
 
   // ---------- Ghép dải ảnh ----------
@@ -156,19 +162,26 @@ window.Photobooth = (() => {
       x += (c === ' ' ? 4 : 6) * k;
     }
   }
+  // w: bề ngang so với cỡ mặt; up: đặt cao hơn mắt bao nhiêu; mui: gắn ở mũi thay vì ở mắt
+  const DO = {
+    noel: [{ s: H.mu, w: 1.5, up: .38 }],
+    rau: [{ s: H.rau, w: 1.15, mui: true }, { s: H.mu, w: 1.5, up: .38 }],
+    sung: [{ s: H.mui, w: .26, mui: true }, { s: H.sung, w: 1.85, up: .5 }],
+    tho: [{ s: H.tai, w: 1.65, up: .48 }],
+    chuoi: [{ s: H.chuoi, w: 1.72, up: 0 }],
+  };
   function wear(g, f, k) {
-    const s = hat === 'noel' ? H.mu : H.sung, w = f.size * (hat === 'noel' ? 1.5 : 1.85), u = w / s.w;
-    g.save(); g.scale(k, k);
-    if (hat === 'sung') { const r = f.size * .13, n = H.mui; g.drawImage(n.img, f.nx - r, f.ny - r, r * 2, r * 2); }
-    g.translate(f.x, f.y); g.rotate(f.tilt);
-    // vành mũ nằm ngang trán, cao hơn mắt một đoạn theo cỡ mặt
-    g.drawImage(s.img, -s.ax * u, -f.size * (hat === 'noel' ? .38 : .5) - s.ay * u, w, s.h * u);
-    g.restore();
+    for (const { s, w, up = 0, mui } of DO[hat]) {
+      const u = f.size * w / s.w;
+      g.save(); g.scale(k, k); g.translate(mui ? f.nx : f.x, mui ? f.ny : f.y); g.rotate(f.tilt);
+      g.drawImage(s.img, -s.ax * u, -f.size * up - s.ay * u, s.w * u, s.h * u);
+      g.restore();
+    }
   }
   function strip() {
     const F = FRAMES[frame], W = 1000, M = (W - PW) / 2, TOP = 96, GAP = 46, n = shots.length;
     const c = document.createElement('canvas'), g = c.getContext('2d');
-    c.width = W; c.height = TOP + n * PH + (n - 1) * GAP + 290;
+    c.width = W; c.height = TOP + n * PH + (n - 1) * GAP + 290 + (words ? 84 : 0);
     g.fillStyle = F.bg; g.fillRect(0, 0, W, c.height);
     // chấm tuyết rải đều nhưng không đều tăm tắp
     g.fillStyle = F.dot;
@@ -197,17 +210,31 @@ window.Photobooth = (() => {
       const p = pals[i], h = 168, w = h * p.w / p.h, x = i % 2 ? 14 : W - 14 - w;
       sprite(g, p, x, y + PH - h + 26, h);
     });
-    const y = c.height - 218;
+    let y = c.height - 218 - (words ? 84 : 0);
+    const mono = 'ui-monospace,Menlo,Consolas,"Roboto Mono",monospace';
     g.fillStyle = F.text; pixelText(g, 'MERRY XMAS', W / 2, y, 11);
+    if (words) { // chữ dài thì thu nhỏ cho vừa bề ngang
+      let z = 58;
+      do g.font = `700 ${z}px ${mono}`; while (g.measureText(words).width > PW && (z -= 2) > 20);
+      g.textAlign = 'center'; g.fillText(words, W / 2, y + 144, PW); y += 84;
+    }
     const d = new Date(), date = [d.getDate(), d.getMonth() + 1, d.getFullYear()].map(v => String(v).padStart(2, '0')).join('.');
-    g.fillStyle = F.sub; g.font = '600 40px ui-monospace,Menlo,Consolas,"Roboto Mono",monospace'; g.textAlign = 'center'; g.fillText(date, W / 2 - 26, y + 146);
+    g.fillStyle = F.sub; g.font = `600 40px ${mono}`; g.textAlign = 'center'; g.fillText(date, W / 2 - 26, y + 146);
     sprite(g, H.heart, W / 2 + g.measureText(date).width / 2 - 8, y + 112, 38);
     sprite(g, H.giftRed, 60, y + 70, 110); sprite(g, H.giftTeal, W - 170, y + 74, 104);
     return c;
   }
   async function draw() {
-    const me = ++drawn, url = strip().toDataURL('image/jpeg', .9);
+    const me = ++drawn, c = strip(), height = c.height, url = c.toDataURL('image/jpeg', .9);
     out.src = url;
+    // nút chụp lại nằm ở góc phải trên của từng tấm
+    $('booth-redo').replaceChildren(...shots.map((s, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.value = i; b.title = `Chụp lại tấm ${i + 1}`; b.setAttribute('aria-label', b.title);
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg>';
+      b.style.top = `${(96 + i * (PH + 46)) / height * 100}%`;
+      return b;
+    }));
     file = null; $('booth-save').disabled = true;
     // làm sẵn file để lúc bấm Lưu mở được bảng chia sẻ ngay
     const bytes = Uint8Array.from(atob(url.split(',')[1]), ch => ch.charCodeAt(0));
@@ -228,7 +255,7 @@ window.Photobooth = (() => {
     const me = run, mine = shots, gone = () => me !== run || mine !== shots;
     noHat = noNen = false;
     $('booth-cam').hidden = true; $('booth-done').hidden = false;
-    $('booth-more').hidden = !shots[0].free || shots.length >= MAX;
+    $('booth-more').hidden = !shots.some(s => s.free) || shots.length >= MAX;
     draw(); tell();
     try {
       for (const s of mine.slice()) if (!s.faces) { await findFaces(s); if (gone()) return; }
@@ -275,9 +302,18 @@ window.Photobooth = (() => {
   $('booth-shoot').addEventListener('click', shoot);
   $('booth-retry').addEventListener('click', camera);
   $('booth-save').addEventListener('click', save);
-  $('booth-again').addEventListener('click', () => { shots = []; camera(); });
+  $('booth-again').addEventListener('click', () => { shots = []; redo = -1; camera(); });
+  $('booth-redo').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { redo = +b.value; camera(); } });
+  $('booth-keep').addEventListener('click', () => { redo = -1; stopCam(); result(); });
+  // gõ xong một nhịp mới vẽ lại; trong lúc đó khoá nút Lưu để không lưu nhầm bản cũ
+  let typing = 0;
+  $('booth-words').addEventListener('input', e => {
+    file = null; $('booth-save').disabled = true; clearTimeout(typing);
+    typing = setTimeout(() => { words = e.target.value.trim(); if (shots.length) draw(); }, 350);
+  });
+  $('booth-words').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); });
   for (const id of ['booth-snap', 'booth-files']) $(id).addEventListener('change', e => add(e.target));
-  modal.addEventListener('close', stopCam);
+  modal.addEventListener('close', () => { redo = -1; stopCam(); });
 
   return {
     // Mở lại mà còn dải ảnh vừa chụp thì hiện lại dải ảnh đó

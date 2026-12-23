@@ -139,6 +139,21 @@ window.Hinh = (() => {
   const nose = mirror(['..rr', '.rrr', 'rwrr', 'rrrr', 'rrrr', 'rrrr', '.RRr', '..RR'], false);
   stamp(nose, ['rrrr'], 4, 2);
 
+  const ears = frameOf(mirror(['...PPP.....', '..PPPPP....', '..PPwPP....', '..PPwwPP...', '..PPwwPP...', '..PPwwPP...', '...PPwwPP..', '...PPwwPP..', '...PPwwPP..', '....PPwPP..', '....PPPPPPP', '..PPPPPPPPP', '..PPPP.....'], false).map(r => r.join('')));
+  // Dấu cách trong hình là chỗ khoét: không tô màu, cũng không vẽ viền
+  const beard = frameOf(mirror(['w.........', 'ww........', 'www..wwwww', 'wwwwwwwwww', 'wwwwww    ', 'wwwwwww   ', 'wwwwwwwwww', '.wwwwwiwww', '.wwiwwwwww', '..wwwwwiww', '..wwwiwwww', '...wwwwwww', '....wwwiww', '......wwww', '........ww'], true).map(r => r.join('')));
+  // Mặt nạ mèo chuối: khoét chỗ cho khuôn mặt, có hai hàng nước mắt
+  const hood = (() => {
+    const g = Array.from({ length: 41 }, (_, j) => Array.from({ length: 27 }, (_, i) => {
+      const x = i - 13, y = j - 24, a = Math.abs(x);
+      if (Math.hypot(x / 8.4, (y - 1.5) / 9.8) < 1) return (a === 4 || a === 5) && y > 1 && y < 6 + a % 2 ? 'h' : ' ';
+      if (y < -19) return a < 2 ? 'S' : '.';
+      const half = y < 0 ? 12 * Math.sqrt(Math.max(0, 1 - (y / 20) ** 2)) + .6 : 12.4 - Math.max(0, y - 9) * .6;
+      return a > half || y > 14 ? '.' : x > half - 3 ? 'e' : 'y';
+    }));
+    return outline(g);
+  })();
+
   const heart = grid(['.gg.gg.', 'gHhghhg', 'ghhhhhg', 'ghhhhhg', '.ghhhg.', '..ghg..', '...g...']);
 
   const FONT = {
@@ -165,6 +180,7 @@ window.Hinh = (() => {
     giftRed: bake(gift(15, 12, 'r', 'R', 'Y')), giftGold: bake(gift(9, 8, 'y', 'r', 'r')), giftTeal: bake(gift(12, 10, 't', 'T', 'Y')),
     riderA: bake(rider(true)), riderB: bake(rider(false)),
     heart: bake(heart),
-    mu: { ...bake(santa), ax: 9.5, ay: 13 }, sung: { ...bake(antler), ax: 13, ay: 10 }, mui: bake(nose),
+    mu: { ...bake(santa), ax: 9.5, ay: 13 }, sung: { ...bake(antler), ax: 13, ay: 10 }, mui: { ...bake(nose), ax: 4, ay: 4 },
+    tai: { ...bake(ears), ax: 12, ay: 12 }, rau: { ...bake(beard), ax: 10.5, ay: 2.2 }, chuoi: { ...bake(hood), ax: 13.5, ay: 24 },
   };
 })();
