@@ -70,6 +70,9 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 @keyframes spin{70%,100%{transform:rotateY(1440deg)}}
 #hint-open{justify-self:center;min-height:44px;padding:0 18px;border:1px solid #2a5a69;border-radius:22px;background:none;color:#ffe9b0;font:inherit;font-size:14px;cursor:pointer}
 #hint-open:hover{background:#123c4b}
+/* nằm trên thanh tiêu đề nên câu nào cũng thấy, bàn phím không che */
+#quiz-skip{flex:none;min-height:46px;margin-left:auto;padding:0 10px;border:0;background:none;color:#9fdcf5;font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;cursor:pointer}
+#quiz-skip:hover{color:#fff}
 #hint{width:min(320px,100% - 48px)}
 #hint-text{padding:14px 0 18px;text-align:center;font-size:18px;line-height:1.5;color:#fff}
 #quiz-icon.small{height:118px}
@@ -142,7 +145,19 @@ dialog .body{display:grid;gap:12px;padding:14px 16px 16px;overflow-y:auto}
 .body{scrollbar-width:thin;scrollbar-color:#2a5a69 transparent}
 /* màn hình rộng: khung rộng ra, mỗi mục nằm gọn một hai hàng nên không phải cuộn */
 @media (min-width:1000px) and (min-height:480px){
-  #booth{width:700px}
+  /* --s: chiều cao dải ảnh, cho cao gần hết màn hình; các mục còn lại xếp hết sang cột phải */
+  #booth{--s:min(var(--h)*.94 - 80px,700px);width:660px}
+  #booth,#booth .sheet{max-height:min(var(--h)*.94,780px)}
+  #booth-cam:not([hidden])~*,#booth-cam:not([hidden]){grid-column:1/-1}
+  #booth .body{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:20px}
+  #booth-done{display:contents}
+  #booth-strip{grid-area:1/1/span 4;align-self:start;position:sticky;top:0}
+  #booth-out{max-width:300px;max-height:var(--s)}
+  #booth-privacy{align-self:end}
+  /* chụp lại một tấm: hai nút nằm cạnh nhau cho khỏi phải cuộn */
+  #booth-cam:has(#booth-keep:not([hidden])){grid-template-columns:2fr 1fr}
+  #booth-cam:has(#booth-keep:not([hidden])) #booth-view{grid-column:1/-1}
+  #booth-tools button{min-height:clamp(44px,44px + (var(--h) - 600px)*.1,56px)}
   #booth-hats{grid-template-columns:repeat(6,1fr)}
   #booth-tools{grid-template-columns:2fr 1fr}
   #booth-tools .chips{grid-column:1/-1}

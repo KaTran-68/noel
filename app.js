@@ -590,7 +590,7 @@
   // ---------- Đố vui mèo meme ----------
   (() => {
     const quiz = window.THIEP.doVui || [], modal = $('quiz'), input = $('answer'), slots = $('slots'), say = $('quiz-status');
-    const icon = $('quiz-icon'), gif = $('quiz-gif'), next = $('quiz-next'), form = $('quiz-form'), pick = $('quiz-pick');
+    const icon = $('quiz-icon'), gif = $('quiz-gif'), next = $('quiz-next'), form = $('quiz-form'), pick = $('quiz-pick'), skip = $('quiz-skip');
     let at = 0, wrong = 0, solved = false, clap = 0, before = '', clip = null;
     // lấy ngẫu nhiên nhưng không lặp lại câu vừa hiện
     const any = list => { const rest = list.filter(s => s !== before); return before = rest[Math.floor(Math.random() * rest.length)] || list[0]; };
@@ -641,7 +641,7 @@
       wrong = 0; solved = false; input.value = ''; say.textContent = '';
       $('quiz-title').textContent = `${q.anh ? 'Đố vui' : 'Đố vui mèo meme'} (${i + 1}/${quiz.length})`;
       flip(q, 260); icon.hidden = false; icon.className = q.anh ? 'photo' : q.chon ? 'small' : q.xoay ? 'xoay' : '';
-      $('hint-open').hidden = !q.goiY;
+      $('hint-open').hidden = !q.goiY; skip.hidden = false;
       icon.alt = q.moTa || 'Hình pixel của một chú mèo meme';
       clip = q.video ? video(q) : null;
       clear(); gif.hidden = true; next.hidden = true; form.hidden = !!q.chon; pick.hidden = !q.chon;
@@ -663,7 +663,7 @@
       if (touch.matches) say.textContent = 'Chạm vào các gạch để gõ'; else input.focus();
     }
     function done() {
-      solved = true;
+      solved = true; skip.hidden = true;
       if (at + 1 === quiz.length) { locked = false; label(); }
       next.textContent = at + 1 < quiz.length ? 'Câu tiếp theo' : 'Nhận quà 🎁';
       next.hidden = false; next.focus({ preventScroll: true });
@@ -707,7 +707,10 @@
     });
     $('hint-open').addEventListener('click', () => { $('hint-text').textContent = quiz[at].goiY; $('hint').showModal(); dock(); });
     $('hint').addEventListener('close', () => { if (!touch.matches) input.focus(); });
-    next.addEventListener('click', () => at + 1 < quiz.length ? show(at + 1) : modal.close());
+    const go = () => at + 1 < quiz.length ? show(at + 1) : modal.close();
+    next.addEventListener('click', go);
+    // bỏ qua câu cuối thì vẫn được mở quà
+    skip.addEventListener('click', () => { if (at + 1 === quiz.length) { locked = false; label(); } go(); });
     // Lỡ đóng giữa chừng thì mở lại ở câu đang dở
     openQuiz = () => {
       for (const q of quiz) if (q.anh) new Image().src = q.anh;
